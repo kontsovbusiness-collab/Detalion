@@ -6,14 +6,17 @@
 <title>Деталион · Снабжение</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo">DETALION</span><span class="brand-sub">Агент снабжения</span>
+  <div class="brand">
+    <button class="btn sm mob-only" id="btn-menu" aria-label="Разделы">☰<span class="cnt" id="mob-cnt" hidden></span></button>
+    <span class="logo">DETALION</span><span class="brand-sub">Агент снабжения</span>
     <nav class="mode-sw" aria-label="Режим"><a href="index.html" class="on">Рабочий стенд</a><a href="kp.html">Ответы</a></nav>
+    <button class="btn sm mob-only" id="btn-ctl" aria-label="Параметры и стоп" style="margin-left:auto">⚙</button>
   </div>
-  <div class="top-controls">
+  <div class="top-controls" id="top-ctl">
     <div class="ind" id="ind-model"></div>
     <div class="ind" id="ind-spend"></div>
     <button class="btn sm" id="btn-pause"></button>
@@ -29,12 +32,13 @@
 </header>
 <div class="banner-stop" id="banner-stop" hidden></div>
 <div class="layout">
+  <div class="nav-bd" id="nav-bd" hidden></div>
   <nav class="side" id="nav"></nav>
   <main id="main"></main>
 </div>
 <div class="demo-bar">
-  <span>Контур: ТЕСТ · внешняя отправка SMTP отключена</span>
-  <span class="demo-ctl">Скорость симуляции
+  <span class="demo-lbl"><span class="hide-mob">Контур: </span>ТЕСТ<span class="hide-mob"> · внешняя отправка SMTP отключена</span></span>
+  <span class="demo-ctl"><span class="hide-mob">Скорость симуляции</span>
     <button class="chip" data-speed="1">×1</button><button class="chip" data-speed="3">×3</button><button class="chip" data-speed="10">×10</button>
     <button class="chip" id="btn-reset">Сброс</button>
   </span>
@@ -42,7 +46,7 @@
 <div class="modal-wrap" id="modal" hidden><div class="modal" id="modal-body"></div></div>
 <div class="zv-wrap" id="lightbox" hidden>
   <div class="zv-bar">
-    <span class="zv-hint">Ctrl + колесо — масштаб · зажать ЛКМ — перемещение · двойной клик — ×2,5</span>
+    <span class="zv-hint"><span class="hide-mob">Ctrl + колесо — масштаб · зажать ЛКМ — перемещение · двойной клик — ×2,5</span><span class="mob-only">Щипок или 2 нажатия — масштаб</span></span>
     <div class="btn-row">
       <button class="chip" data-zv="-">−</button>
       <span class="zv-pct" id="zv-pct">100%</span>
@@ -55,9 +59,9 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-<script src="data.js?v=3"></script>
-<script src="catalogs.js?v=3"></script>
-<script src="extra.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="catalogs.js?v=4"></script>
+<script src="extra.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

@@ -253,9 +253,9 @@ function openZoom(boxEl, initFactor = 1) {
   const im = st.querySelector('img');
   if (im && !im.complete) im.onload = init; else requestAnimationFrame(init);
 }
-function closeZoom() { $('#lightbox').hidden = true; ZV.drag = false; }
+function closeZoom() { $('#lightbox').hidden = true; ZV.drag = false; ptrs.clear(); }
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#lightbox').hidden) closeZoom(); else closeModal(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#lightbox').hidden) closeZoom(); else if (document.body.classList.contains('nav-open')) closeMobNav(); else closeModal(); } });
 document.addEventListener('click', e => {
   const zb = e.target.closest('[data-zv]');
   if (zb) {
@@ -277,22 +277,54 @@ document.addEventListener('wheel', e => {
   const zoomable = e.target.closest('.cat-view, .ph');
   if (e.ctrlKey && zoomable) { e.preventDefault(); openZoom(zoomable, e.deltaY < 0 ? 1.35 : 1); }
 }, { passive: false });
+const ptrs = new Map();
+let pinchDist = 0, lastTap = 0;
 $('#zv-canvas').addEventListener('pointerdown', e => {
-  if (e.button !== 0) return;
-  ZV.drag = true; ZV.moved = false; ZV.lx = e.clientX; ZV.ly = e.clientY;
-  $('#zv-canvas').classList.add('drag'); $('#zv-canvas').setPointerCapture(e.pointerId);
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  $('#zv-canvas').setPointerCapture(e.pointerId);
+  if (ptrs.size === 1) {
+    ZV.drag = true; ZV.moved = false; ZV.lx = e.clientX; ZV.ly = e.clientY;
+    $('#zv-canvas').classList.add('drag');
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    pinchDist = Math.hypot(b.x - a.x, b.y - a.y); ZV.moved = true;
+  }
 });
 $('#zv-canvas').addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (pinchDist > 8 && d > 8) {
+      const r = $('#zv-canvas').getBoundingClientRect();
+      zoomAt(d / pinchDist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      pinchDist = d;
+    }
+    return;
+  }
   if (!ZV.drag) return;
   const dx = e.clientX - ZV.lx, dy = e.clientY - ZV.ly;
-  if (Math.abs(dx) + Math.abs(dy) > 3) ZV.moved = true;
+  if (Math.abs(dx) + Math.abs(dy) > 4) ZV.moved = true;
   ZV.x += dx; ZV.y += dy; ZV.lx = e.clientX; ZV.ly = e.clientY; applyZoom();
 });
-$('#zv-canvas').addEventListener('pointerup', e => {
+const endPtr = e => {
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 1) { const [p] = [...ptrs.values()]; ZV.lx = p.x; ZV.ly = p.y; return; }
   if (!ZV.drag) return;
   ZV.drag = false; $('#zv-canvas').classList.remove('drag');
-  if (!ZV.moved && e.target.id === 'zv-canvas') closeZoom();
-});
+  if (!ZV.moved && e.pointerType !== 'mouse') {
+    const now = Date.now();
+    if (now - lastTap < 320) {
+      const r = $('#zv-canvas').getBoundingClientRect();
+      if (Math.abs(ZV.z - 1) < 0.1) zoomAt(2.5, e.clientX - r.left, e.clientY - r.top); else resetZoomPos();
+      lastTap = 0; return;
+    }
+    lastTap = now;
+  } else if (!ZV.moved && e.target.id === 'zv-canvas') closeZoom();
+};
+$('#zv-canvas').addEventListener('pointerup', endPtr);
+$('#zv-canvas').addEventListener('pointercancel', endPtr);
 $('#zv-canvas').addEventListener('dblclick', e => {
   const r = $('#zv-canvas').getBoundingClientRect();
   if (Math.abs(ZV.z - 1) < 0.1) zoomAt(2.5, e.clientX - r.left, e.clientY - r.top); else resetZoomPos();
@@ -430,10 +462,12 @@ function render() {
   document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === S.speed));
 
   // навигация
+  const nc = navCount(), mc = $('#mob-cnt');
+  if (mc) { mc.hidden = !nc; mc.textContent = nc; }
   const d2w = window.EXTRA_WAITING ? window.EXTRA_WAITING() : 0;
   const dealMeta = { deal: ['Сделка №16414', S.waiting ? 1 : 0], deal2: ['Сделка №16431', d2w] };
   const items = [
-    ['queue', 'Заявки', navCount()],
+    ['queue', 'Заявки', nc],
     ...S.openTabs.filter(k => dealMeta[k]).map(k => [k, dealMeta[k][0], dealMeta[k][1], true]),
     ['sep', 'Справочники'],
     ['catalogs', 'Каталоги'],
@@ -480,7 +514,7 @@ function vDeal() {
   const tabs = [['zayavka', 'Заявка'], ['pos', 'Позиции'], ['src', 'Источники (5)'], ['mail', 'Запросы SMTP'], ['svod', 'Свод'], ['check', 'Проверка'], ['kp', 'КП'], ['log', 'Журнал']];
   const body = { zayavka: tZayavka, pos: tPos, src: tSrc, mail: tMail, svod: tSvod, check: tCheck, kp: tKP, log: () => `<div class="box">${logList(S.log)}</div>` }[S.tab]();
   return `<div class="box"><div class="box-h"><h2>Сделка №16414 · Geringhoff · ООО «Агро-Юг»</h2>${pill(tone, st)}</div><div class="stepper">${stepper}</div></div>
-  <div class="btn-row" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="btn sm ${S.tab === k ? 'pri' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
+  <div class="btn-row deal-tabs" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="btn sm ${S.tab === k ? 'pri' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
   ${body}`;
 }
 function tZayavka() {
@@ -595,7 +629,7 @@ function tCheck() {
   const list = checkList(), bad = list.some(c => c.ok === 'err'), done = S.checks >= list.length;
   const warnIdx = list.map((c, k) => c.ok === 'warn' ? k : -1).filter(k => k >= 0);
   const acked = warnIdx.filter(k => S.ackChecks[k]).length;
-  return `<div class="grid2" style="grid-template-columns:1.4fr 1fr"><div class="box"><div class="box-h"><h2>Валидация свода</h2>
+  return `<div class="grid2 grid-check"><div class="box"><div class="box-h"><h2>Валидация свода</h2>
     <div class="btn-row">${done ? (bad ? pill('red', 'Блокирующая ошибка') : pill('green', 'Ошибок: 0')) + pill(acked === warnIdx.length && warnIdx.length ? 'green' : 'yellow', `предупреждений: ${warnIdx.length}${acked ? ` (проверено ${acked}/${warnIdx.length})` : ''}`) : pill('blue', `Правил: ${S.checks}/${list.length}`)}</div></div>
     <ul class="checks">${list.map((c, k) => {
       const ready = k < S.checks, ack = S.ackChecks[k];
@@ -684,7 +718,7 @@ function vSettings() {
 }
 function vAnalytics() {
   return `<h1>Показатели эксплуатации</h1><p class="lead">Период: 7 дней · контур Geringhoff</p>
-  <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
+  <div class="grid3 kpi-4" style="margin-bottom:14px">
     <div class="kpi"><div class="v">38 мин</div><div class="l">медиана цикла до свода</div></div>
     <div class="kpi"><div class="v">97,6%</div><div class="l">позиций без ручной правки</div></div>
     <div class="kpi"><div class="v">0</div><div class="l">дублей SMTP · потерь задач</div></div>
@@ -717,7 +751,12 @@ function download(kind) {
   log('Экспорт', `Выгружен файл ${kind === 'kp' ? 'КП' : 'свода'} (.xlsx)`, 'Шаблон XLSX');
 }
 
+function closeMobNav() {
+  document.body.classList.remove('nav-open');
+  const bd = $('#nav-bd'); if (bd) bd.hidden = true;
+}
 function openView(v) {
+  closeMobNav();
   if ((v === 'deal' || v === 'deal2') && !S.openTabs.includes(v)) S.openTabs.push(v);
   S.view = v;
   if (v === 'deal' && S.stage < 0) start();
@@ -736,8 +775,11 @@ document.addEventListener('click', e => {
     if (S.view === k) S.view = 'queue';
     render(); return;
   }
-  const t = e.target.closest('[data-view],[data-open],[data-tab],[data-tabk],[data-act],[data-cat],[data-offer],[data-pick],[data-prim],[data-speed],[data-chk],[data-ack],[data-svodrow],#btn-pause,#btn-stop,#b-unstop,#b-unpause,#btn-reset');
+  const t = e.target.closest('[data-view],[data-open],[data-tab],[data-tabk],[data-act],[data-cat],[data-offer],[data-pick],[data-prim],[data-speed],[data-chk],[data-ack],[data-svodrow],#btn-pause,#btn-stop,#b-unstop,#b-unpause,#btn-reset,#btn-menu,#nav-bd,#btn-ctl');
   if (!t) return;
+  if (t.id === 'btn-menu') { const on = document.body.classList.toggle('nav-open'); const bd = $('#nav-bd'); if (bd) bd.hidden = !on; return; }
+  if (t.id === 'nav-bd') { closeMobNav(); return; }
+  if (t.id === 'btn-ctl') { document.body.classList.toggle('ctl-open'); return; }
   const d = t.dataset;
   if (d.svodrow != null) {
     S.hlRow = +d.svodrow; S.tab = 'svod'; closeModal(); render();

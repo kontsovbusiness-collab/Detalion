@@ -143,7 +143,7 @@ function vDeal2() {
       </div></div>`;
   }
   const done = d.stage >= 5 ? `<div class="callout green"><span class="ic">✓</span><div><b>Верификация завершена (5/5 поз.)</b><div class="small">4 позиции распознаны автоматически, 1 подтверждена менеджером ОП. Следующий шаг — опрос источников.</div></div><button class="btn sm" data-view="deal" style="margin-left:auto">К сделке №16414</button></div>` : '';
-  return head + done + `<div class="grid2" style="grid-template-columns:minmax(250px,0.68fr) minmax(0,1.32fr);align-items:start"><div>${photo}</div><div>${table}${ask}</div></div>`;
+  return head + done + `<div class="grid2 grid-d2"><div>${photo}</div><div>${table}${ask}</div></div>`;
 }
 
 function openCat(c) {
@@ -253,7 +253,7 @@ function vArch(embed = false) {
   const rows = FLOWS.map(x => `<tr class="click ${f === x.n ? 'sel' : ''}" data-xflow="${x.n}"><td class="num"><b>${x.n}</b></td><td><b>${x.t}</b></td><td class="small">${x.data}</td><td class="small">${x.pd}</td><td class="small">${x.geo}</td><td class="small">${x.keep}</td></tr>`).join('');
   const hdr = embed ? '' : `<div class="box-h" style="margin-bottom:4px"><h1>Архитектура и потоки данных</h1><button class="btn sm noprint" data-x2="print">Печать / PDF</button></div><p class="lead">Схема контура и реестр передачи данных (152-ФЗ)</p>`;
   return `${hdr}
-  <div class="box">${svg}</div>
+  <div class="box arch-wrap">${svg}</div>
   <div class="box"><div class="box-h"><h2>Реестр потоков данных (клик по строке подсвечивает маршрут)</h2><span class="small muted">состав · ПД · локализация · хранение</span></div>
   <div class="tbl" style="overflow:auto"><table><thead><tr><th>№</th><th>Маршрут</th><th>Состав данных</th><th>Наличие ПД</th><th>Локализация</th><th>Регламент хранения</th></tr></thead><tbody>${rows}</tbody></table></div></div>
   <div class="grid3 print-keep">

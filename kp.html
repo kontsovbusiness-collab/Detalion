@@ -6,7 +6,7 @@
 <title>КП и технический ответ · ООО «Деталион»</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 <style>
   .doc-bar { border-bottom: 1px solid var(--line); background: var(--panel); padding: 8px 24px; flex-shrink: 0; }
   .doc-nav { max-width: 1040px; margin: 0 auto; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -17,13 +17,26 @@
   .doc-sec > h2 { font-size: 18px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid var(--blue); }
   .doc-sub-h { font-size: 15px; font-weight: 700; color: var(--blue); margin: 16px 0 8px; }
   .qa { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; background: #fff; break-inside: avoid; }
-  .qa-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .qa-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
   .qa-id { font-family: var(--mono); font-size: 12px; color: var(--blue); background: var(--blue-l); padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
-  .qa-q { font-weight: 600; font-size: 13.5px; flex: 1; }
+  .qa-q { font-weight: 600; font-size: 13.5px; flex: 1; min-width: 180px; }
   .qa-a { font-size: 13px; color: var(--ink2); line-height: 1.52; margin: 0; }
   .qa-a b { color: var(--ink); }
   .case-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 900px) { .case-grid { grid-template-columns: 1fr; } }
+  .kv-wide { grid-template-columns: 240px 1fr; gap: 8px 16px; }
+  @media (max-width: 900px) {
+    .case-grid { grid-template-columns: 1fr; }
+    .doc-bar { padding: 6px 12px; }
+    .doc-nav { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .doc-nav::-webkit-scrollbar { display: none; }
+    .doc-nav .btn { flex-shrink: 0; white-space: nowrap; }
+    .doc-wrap { padding: 14px 12px 54px; }
+    .doc-sec > h2 { font-size: 16px; }
+  }
+  @media (max-width: 640px) {
+    .kv-wide { grid-template-columns: 1fr; gap: 2px; }
+    .kv-wide dt { margin-top: 8px; font-weight: 600; color: var(--ink); }
+  }
   @media print { .doc-bar, .doc-nav, .mode-sw { display: none !important; } .doc-wrap { max-width: none; padding: 0; } }
 </style>
 </head>
@@ -32,9 +45,9 @@
   <div class="brand"><span class="logo">DETALION</span><span class="brand-sub">Агент снабжения</span>
     <nav class="mode-sw" aria-label="Режим"><a href="index.html">Рабочий стенд</a><a href="kp.html" class="on">Ответы</a></nav>
   </div>
-  <div class="top-controls noprint">
-    <a class="btn sm" href="#arch" style="text-decoration:none">Схема 152-ФЗ ↓</a>
-    <button class="btn sm pri" onclick="window.print()">Печать / Сохранить в PDF</button>
+  <div class="top-controls kp-top noprint">
+    <a class="btn sm hide-mob" href="#arch" style="text-decoration:none">Схема 152-ФЗ ↓</a>
+    <button class="btn sm pri" onclick="window.print()"><span class="hide-mob">Печать / Сохранить в </span>PDF</button>
   </div>
 </header>
 
@@ -107,7 +120,7 @@
   <section class="doc-sec" id="plan">
     <h2>3. План запуска, условия договора и релевантный опыт (форма 04)</h2>
     <div class="box">
-      <dl class="kv" style="grid-template-columns:240px 1fr;gap:8px 16px">
+      <dl class="kv kv-wide">
         <dt>Первый рабочий этап (I-а)</dt><dd><b>1 120 000 ₽ · ~35 раб. дней.</b> Приём сделок из Б24 → разбор вложений → сверка по БД каталогов и прайсу Geringhoff → склад 1С → рассылка с <code>snab@</code> после подтверждения → ручной/файловый ввод ответов → готовый XLSX-свод, веб-панель, журнал и общий стоп. Уже снимает со снабженца основную рутину.</dd>
         <dt>Дата старта и доступность</dt><dd>Готовность к старту — в течение <b>3–5 раб. дней</b> после подписания договора/NDA. Полная проектная загрузка (30–40 ч/нед., прямая коммуникация с архитектором-разработчиком без прослойки менеджеров).</dd>
         <dt>Форма сотрудничества и оплата</dt><dd>Официальный договор с поэтапными актами: <b>НПД (самозанятый)</b> на стартовых этапах (сумма Этапа 0 + Этапа I = 2 384 000 ₽ укладывается в годовой лимит 2,4 млн ₽), с переходом на <b>ИП (УСН 6%)</b> при дальнейшем масштабировании. Оплата Этапа I: 30% аванс / 40% сдача релиза I-а / 20% выход в опытную эксплуатацию / 10% итоговый акт.</dd>
@@ -221,7 +234,7 @@
   </section>
 </div>
 </main>
-<script src="data.js?v=3"></script>
-<script src="extra.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="extra.js?v=4"></script>
 </body>
 </html>
