@@ -3,12 +3,12 @@ window.DATA = {
   steps: ['Заявка', 'Разбор', 'Артикулы', 'Источники', 'Письма', 'Рассылка', 'Ответы', 'Свод', 'Проверка', 'КП'],
 
   queue: [
-    { id: 16431, client: 'ООО «Агро-Степь»', pos: 5, deadline: '29.10.2026 17:00', urgent: true, status: 'Новая', tone: 'grey', tag: 'фото · рукопись' },
-    { id: 16429, client: 'АО «АгроХолдинг Кубань»', pos: 284, deadline: '30.10.2026 17:00', urgent: false, status: 'Разбор: пакет 5 из 6', tone: 'blue', progress: [5, 6], tag: '284 строки частями', chunked: true },
+    { id: 16431, client: 'ООО «Агро-Степь»', pos: 5, deadline: '29.10.2026 17:00', urgent: true, status: 'Новая', tone: 'grey', tag: 'Фото' },
+    { id: 16429, client: 'АО «АгроХолдинг Кубань»', pos: 284, deadline: '30.10.2026 17:00', urgent: false, status: 'Разбор: пакет 5 из 6', tone: 'blue', progress: [5, 6], tag: 'Пакеты', chunked: true },
     { id: 16427, client: 'ООО «АгроНива»', pos: 12, deadline: '30.10.2026 17:00', urgent: false, status: 'Разбор', tone: 'blue' },
     { id: 16422, client: 'ООО «Агро-Альянс»', pos: 21, deadline: '29.10.2026 17:00', urgent: true, status: 'Ждём поставщиков 3 из 5', tone: 'blue', progress: [3, 5] },
     { id: 16419, client: 'ООО «АгроПоле»', pos: 3, deadline: '29.10.2026 17:00', urgent: false, status: 'Свод готов — на проверке', tone: 'blue' },
-    { id: 16414, client: 'ООО «Агро-Юг»', pos: 8, deadline: '29.10.2026 17:00', urgent: false, status: '', tone: '', tag: 'пример из ТЗ' },
+    { id: 16414, client: 'ООО «Агро-Юг»', pos: 8, deadline: '29.10.2026 17:00', urgent: false, status: '', tone: '', tag: 'XLSX' },
     { id: 16411, client: 'ООО «Агро-Тех»', pos: 6, deadline: '29.10.2026 17:00', urgent: true, status: 'Ждёт подтверждения КП', tone: 'yellow' },
     { id: 16408, client: 'ООО «АгроНива»', pos: 7, deadline: '28.10.2026 17:00', urgent: false, status: 'КП в сделке', tone: 'green' },
     { id: 16403, client: 'ООО «Агро-Степь»', pos: 9, deadline: '28.10.2026 17:00', urgent: true, status: 'Ошибка проверки', tone: 'red' },
@@ -24,13 +24,13 @@ window.DATA = {
       cat: { page: 53, diagram: 52, node: '51/045', posn: 23, spec: '17x40 LSTO', box: { x: 17.7, y: 44.15, w: 5.04, h: 1.19 } } },
     { art: '501060', name: 'Нож', qty: 300, unit: 'шт', conf: 'Высокая', how: 'прайс Geringhoff 2026 · каталог Rota Disc 2008, узел 51/061, поз. 6',
       cat: { page: 55, diagram: 54, node: '51/061', posn: 6, spec: '14 шт. в узле', box: { x: 17.7, y: 19.2, w: 5.04, h: 1.19 } } },
-    { art: '501059', name: 'Втулка', qty: 50, unit: 'шт', conf: 'Средняя', how: 'в каталоге — узел в сборе 51/061 (поз. 9–14), а не отдельная деталь', assembly: true,
-      cat: { page: 55, diagram: 54, node: '51/061', posn: '9–14', spec: 'Pos. 9-14 (узел)', box: { x: 17.7, y: 39.75, w: 5.04, h: 1.19 } } },
+    { art: '501059', name: 'Втулка', qty: 50, unit: 'шт', conf: 'Средняя', how: 'каталог Rota Disc 2008, узел 51/061, пометка «Pos. 9–14» (требует проверки состава)', assembly: true,
+      cat: { page: 55, diagram: 54, node: '51/061', posn: '9–14', spec: 'Pos. 9-14', box: { x: 17.7, y: 39.75, w: 5.04, h: 1.19 } } },
     { art: '041197', name: 'Манжета', qty: 50, unit: 'шт', conf: 'Высокая', how: 'прайс Geringhoff 2026 · каталог Rota Disc 2008, узел 51/061, поз. 12',
       cat: { page: 55, diagram: 54, node: '51/061', posn: 12, spec: '22', box: { x: 17.7, y: 28.01, w: 5.04, h: 1.19 } } },
-    { art: '041227', name: 'Резиновые кольца', qty: 50, unit: 'шт', conf: 'Высокая', how: 'узел 51/061, поз. 15, размер 35×2 — с 041196 (20×2) не дубль',
+    { art: '041227', name: 'Резиновые кольца', qty: 50, unit: 'шт', conf: 'Высокая', how: 'каталог Rota Disc 2008, узел 51/061, поз. 15 (35×2)',
       cat: { page: 55, diagram: 54, node: '51/061', posn: 15, spec: '35x2', box: { x: 17.7, y: 32.41, w: 5.04, h: 1.19 } } },
-    { art: '041196', name: 'Резиновые кольца', qty: 50, unit: 'шт', conf: 'Высокая', how: 'узел 51/061, поз. 10, размер 20×2 — с 041227 (35×2) не дубль',
+    { art: '041196', name: 'Резиновые кольца', qty: 50, unit: 'шт', conf: 'Высокая', how: 'каталог Rota Disc 2008, узел 51/061, поз. 10 (20×2)',
       cat: { page: 55, diagram: 54, node: '51/061', posn: 10, spec: '20x2', box: { x: 17.7, y: 25.07, w: 5.04, h: 1.19 } } },
   ],
 
@@ -62,6 +62,7 @@ window.DATA = {
     'Ойл': { term: '3-5 дней', kind: 'Аналог', date: '27.10.2026' },
     'Армада': { term: '3-5 дней', kind: 'Аналог', date: '28.10.2026' },
     'Новое звено': { term: '5-7 дней', kind: 'Аналог', date: '27.10.2026' },
+    'ИП Герцев': { term: '3-5 дней', kind: 'Аналог РФ', date: '28.10.2026' },
   },
 
   // Варианты «восстановленное» и «б/у» (ТЗ п. 6: не сворачиваются автоматически с новыми аналогами, свой коэффициент)
