@@ -436,14 +436,11 @@ function render() {
     ['queue', 'Заявки', navCount()],
     ...S.openTabs.filter(k => dealMeta[k]).map(k => [k, dealMeta[k][0], dealMeta[k][1], true]),
     ['sep', 'Справочники'],
-    ['catalogs', 'Каталоги (22 PDF)'],
+    ['catalogs', 'Каталоги'],
     ['suppliers', 'Поставщики'],
-    ['sep', 'Архитектура и ИИ'],
-    ['arch', 'Архитектура и 152-ФЗ'],
-    ['modeltest', 'Тест моделей (этап 0)'],
-    ['models', 'Модели и лимиты'],
     ['sep', 'Управление'],
     ['settings', 'Коэффициенты и курсы'],
+    ['models', 'Модели и лимиты'],
     ['analytics', 'Показатели'],
     ['journal', 'Журнал'],
   ];
@@ -671,9 +668,7 @@ function vModels() {
     <div class="bar" style="margin-top:12px;height:10px"><i style="width:${Math.min(100, (S.spend + 4180) / S.limit * 100)}%"></i></div>
     <p class="small muted">Факт: ${fmt(S.spend + 4180)} ₽. Порог уведомления: 90%, блокировка приёма новых задач: 100%.</p>
     <dl class="kv" style="margin-top:10px"><dt>Сделка №16414</dt><dd>${fmt(S.spend)} ₽ · ${fmt0(S.tokens)} ток.</dd><dt>Средний расход</dt><dd>~140 ₽ / заявка</dd></dl></div>
-    <div class="box"><h2 style="margin-bottom:6px">Отказ обоих провайдеров</h2><p class="small" style="margin:0">Задачи переводятся в статус ожидания провайдера в очереди PostgreSQL; возобновление с последнего завершённого шага. Исходящие письма блокируются.</p></div>
-    <div class="box"><h2 style="margin-bottom:6px">Испытания и архитектура</h2><p class="small" style="margin:0">Протокол тестирования на 20 эталонных заявках и схема обработки данных (152-ФЗ).</p>
-      <div class="btn-row" style="margin-top:8px"><button class="btn sm pri" data-view="modeltest">Протокол испытаний →</button><button class="btn sm" data-view="arch">Схема 152-ФЗ →</button></div></div></div></div>`;
+    <div class="box"><h2 style="margin-bottom:6px">Отказ обоих провайдеров</h2><p class="small" style="margin:0">Задачи переводятся в статус ожидания провайдера в очереди PostgreSQL; возобновление с последнего завершённого шага. Исходящие письма блокируются.</p></div></div></div>`;
 }
 function vSettings() {
   return `<h1>Коэффициенты и курсы</h1><p class="lead">Приоритет правил: сделка → позиция → состояние → поставщик → бренд</p>
@@ -893,9 +888,10 @@ document.addEventListener('change', e => {
   if (t.dataset.deliv) { S.delivery[t.dataset.deliv] = parseFloat(String(t.value).replace(',', '.')) || 0; render(); return; }
 });
 
-const hashViews = ['queue', 'deal', 'deal2', 'catalogs', 'suppliers', 'arch', 'modeltest', 'models', 'settings', 'analytics', 'journal'];
+const hashViews = ['queue', 'deal', 'deal2', 'catalogs', 'suppliers', 'models', 'settings', 'analytics', 'journal'];
 function applyHash() {
   const h = location.hash.replace('#', '');
+  if (h === 'arch' || h === 'modeltest') { location.replace('kp.html#' + h); return; }
   if (hashViews.includes(h)) openView(h);
 }
 window.addEventListener('hashchange', applyHash);

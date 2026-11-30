@@ -1,8 +1,8 @@
 /* Дополнительные экраны демо: заявка-фото (сделка 16431), протокол теста моделей, архитектура и потоки данных.
    Работает через window.APP, который публикует app.js. */
 (() => {
-const A = () => window.APP;
-const S = () => window.APP.S;
+const A = () => window.APP || KP_A;
+const S = () => (window.APP ? window.APP.S : KP_S);
 
 /* ---------- Данные: сделка 16431, рукописная заявка на фото ---------- */
 // Координаты строк на фото в % кадра (см. генератор фото), координаты строк каталога — по текстовому слою PDF.
@@ -167,7 +167,7 @@ function mtRun() {
   const step = () => { if (m.prog < MT_TOTAL) { m.prog = Math.min(MT_TOTAL, m.prog + 2); render(); later(160, step); } else { m.run = false; log('Стенд LLM', 'Прогон завершён, сводный протокол сформирован', 'Этап 0'); render(); A().toast('Протокол испытаний сформирован', 'g'); } };
   render(); later(200, step);
 }
-function vModelTest() {
+function vModelTest(embed = false) {
   const { pill, fmt, D } = A(), m = S().mt, done = m.prog >= MT_TOTAL && !m.run;
   const name = id => D.models.find(x => x.id === id);
   const progress = MT.map((r, k) => {
@@ -177,17 +177,18 @@ function vModelTest() {
   const best = (key, low) => { const v = MT.map(r => r[key]); return low ? Math.min(...v) : Math.max(...v); };
   const cell = (r, key, suf, low) => `<td class="num ${r[key] === best(key, low) ? 'bestc' : ''}">${String(r[key]).replace('.', ',')}${suf}</td>`;
   const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол</h2>${pill('grey', 'демо-выборка')}</div>
-    <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Латентность</th><th class="num">₽ / заявка</th><th>ЦОД</th><th></th></tr></thead><tbody>
+    <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Латентность</th><th class="num">₽ / заявка</th><th>ЦОД</th><th class="noprint"></th></tr></thead><tbody>
     ${MT.map(r => `<tr class="${r.falseOk ? 'low' : ''}"><td><b>${name(r.id).name}</b>${r.id === S().primary ? ' ' + pill('blue', 'основная') : r.id === S().reserve ? ' ' + pill('grey', 'резерв') : ''}</td>
       ${cell(r, 'rows', '%')}${cell(r, 'arts', '%')}<td class="num">${r.falseOk ? `<b style="color:var(--r)">${r.falseOk}</b>` : '0'}</td>${cell(r, 'manual', '%', true)}<td class="num">${r.asks}</td>${cell(r, 'sec', ' с', true)}${cell(r, 'rub', ' ₽', true)}
-      <td class="small">${name(r.id).where}</td><td class="adm"><div class="btn-row"><button class="btn sm" data-x2="mtprim" data-v="${r.id}">Основная</button><button class="btn sm" data-x2="mtres" data-v="${r.id}">Резерв</button></div></td></tr>`).join('')}
+      <td class="small">${name(r.id).where}</td><td class="adm noprint"><div class="btn-row"><button class="btn sm" data-x2="mtprim" data-v="${r.id}">Основная</button><button class="btn sm" data-x2="mtres" data-v="${r.id}">Резерв</button></div></td></tr>`).join('')}
     </tbody></table></div>
     <div class="callout red" style="margin-top:12px"><span class="ic">!</span><div class="small"><b>Отклонение по критерию 0 ложных совпадений:</b> Qwen3-235B — 1 ложноположительный артикул (при допустимом пороге 0 для выпуска КП).</div></div>
     <h2 style="margin:14px 0 8px">Точность по типам входных файлов</h2>
     <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th>${MT_SET.map(([t, n]) => `<th class="num">${t}<div class="small muted">${n} шт.</div></th>`).join('')}</tr></thead><tbody>
     ${MT.map(r => `<tr><td><b>${name(r.id).name}</b></td>${r.by.map(v => `<td class="num ${v < 90 ? 'warnc' : ''}">${fmt(v, 1)}%</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : '';
   const thr = m.thr;
-  return `<h1>Протокол испытаний моделей · этап 0</h1><p class="lead">Стенд сравнительного тестирования на 20 эталонных заявках</p>
+  const hdr = embed ? '' : `<h1>Протокол испытаний моделей · этап 0</h1><p class="lead">Стенд сравнительного тестирования на 20 эталонных заявках</p>`;
+  return `${hdr}
   <div class="grid2" style="align-items:start"><div class="box"><div class="box-h"><h2>Структура выборки (20 заявок)</h2></div>
     <div class="tbl"><table><tbody>${MT_SET.map(([t, n]) => `<tr><td>${t}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="box"><div class="box-h"><h2>Контролируемые метрики</h2></div><ul class="small" style="margin:0;padding-left:18px">
@@ -196,7 +197,7 @@ function vModelTest() {
     <li><b>Ложные совпадения</b> — подтверждение отсутствующего артикула (норматив: 0)</li>
     <li><b>Ручные правки</b> — доля корректировок оператором</li>
     <li><b>Латентность и ₽ / заявка</b> — по биллингу провайдера</li></ul></div></div>
-  <div class="box"><div class="box-h"><h2>Выполнение стенда</h2><div class="btn-row">${m.prog ? pill(done ? 'green' : 'blue', done ? 'выполнено' : `${m.prog} / ${MT_TOTAL}`) : ''}<button class="btn pri adm" data-x2="mtrun" ${m.run ? 'disabled' : ''}>${done ? 'Повторить прогон' : '▶ Запустить стенд'}</button></div></div>
+  <div class="box"><div class="box-h"><h2>Выполнение стенда</h2><div class="btn-row">${m.prog ? pill(done ? 'green' : 'blue', done ? 'выполнено' : `${m.prog} / ${MT_TOTAL}`) : ''}<button class="btn pri adm noprint" data-x2="mtrun" ${m.run ? 'disabled' : ''}>${done ? 'Повторить прогон' : '▶ Запустить стенд'}</button></div></div>
     <div class="tbl"><table><tbody>${progress}</tbody></table></div></div>
   ${results}
   <div class="box"><div class="box-h"><h2>Пороги приёмки</h2><span class="small muted">фиксируются заказчиком по итогам этапа 0</span></div>
@@ -231,7 +232,7 @@ const FLOWS = [
 ];
 const INNER = [[[405, 126], [405, 160]], [[405, 216], [405, 250]], [[405, 306], [405, 340]], [[405, 396], [405, 420]], [[520, 188], [545, 188]], [[520, 172], [545, 112]], [[657, 216], [657, 250]], [[520, 290], [532, 290], [532, 448], [545, 448]]];
 
-function vArch() {
+function vArch(embed = false) {
   const f = S().flow, fl = FLOWS.find(x => x.n === f);
   const on = id => fl && (fl.a === id || fl.b === id);
   const node = (id, [x, y, w, t, s]) => `<g class="nd ${on(id) ? 'on' : ''}" ${['yai', 'cru', 'ocr', 'disk', 's3', 'cbr'].includes(id) ? 'data-ext="1"' : ''}><rect x="${x}" y="${y}" width="${w}" height="56" rx="8"/><text x="${x + 12}" y="${y + 23}" class="t1">${t}</text><text x="${x + 12}" y="${y + 42}" class="t2">${s}</text></g>`;
@@ -250,10 +251,10 @@ function vArch() {
     <text x="850" y="545" class="t2">Выбор номера маршрута</text><text x="850" y="563" class="t2">подсвечивает связанные узлы</text>
   </svg>`;
   const rows = FLOWS.map(x => `<tr class="click ${f === x.n ? 'sel' : ''}" data-xflow="${x.n}"><td class="num"><b>${x.n}</b></td><td><b>${x.t}</b></td><td class="small">${x.data}</td><td class="small">${x.pd}</td><td class="small">${x.geo}</td><td class="small">${x.keep}</td></tr>`).join('');
-  return `<div class="box-h" style="margin-bottom:4px"><h1>Архитектура и потоки данных</h1><button class="btn sm noprint" data-x2="print">Печать / PDF</button></div>
-  <p class="lead">Схема контура и реестр передачи данных (152-ФЗ)</p>
+  const hdr = embed ? '' : `<div class="box-h" style="margin-bottom:4px"><h1>Архитектура и потоки данных</h1><button class="btn sm noprint" data-x2="print">Печать / PDF</button></div><p class="lead">Схема контура и реестр передачи данных (152-ФЗ)</p>`;
+  return `${hdr}
   <div class="box">${svg}</div>
-  <div class="box"><div class="box-h"><h2>Реестр потоков данных</h2><span class="small muted">состав · ПД · локализация · хранение</span></div>
+  <div class="box"><div class="box-h"><h2>Реестр потоков данных (клик по строке подсвечивает маршрут)</h2><span class="small muted">состав · ПД · локализация · хранение</span></div>
   <div class="tbl" style="overflow:auto"><table><thead><tr><th>№</th><th>Маршрут</th><th>Состав данных</th><th>Наличие ПД</th><th>Локализация</th><th>Регламент хранения</th></tr></thead><tbody>${rows}</tbody></table></div></div>
   <div class="grid3 print-keep">
     <div class="box"><h2 style="margin-bottom:6px">Граница ИИ / код</h2><p class="small" style="margin:0"><b>ИИ:</b> парсинг вложений, OCR, извлечение цен из ответов, маппинг колонок прайсов.<br><b>Код:</b> SQL-поиск каталогов, расчёт цен/НДС/курсов, валидация, запись XLSX, SMTP, Б24.</p></div>
@@ -264,12 +265,32 @@ function vArch() {
 
 window.EXTRA_VIEWS = { deal2: vDeal2, modeltest: vModelTest, arch: vArch };
 
+const KP_S = { primary: 'ygpt', reserve: 'qwen', active: 'ygpt', failover: false, mt: { prog: MT_TOTAL, run: false, thr: { rows: '97', arts: '96', manual: '8' } }, flow: null };
+function renderKP() {
+  const mtEl = document.getElementById('kp-modeltest');
+  const arEl = document.getElementById('kp-arch');
+  if (mtEl) mtEl.innerHTML = vModelTest(true);
+  if (arEl) arEl.innerHTML = vArch(true);
+}
+const KP_A = {
+  get S() { return KP_S; },
+  get D() { return window.DATA; },
+  pill: (tone, text) => `<span class="pill ${tone}">${text}</span>`,
+  fmt: (n, d = 2) => Number(n).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d }),
+  later: (ms, fn) => setTimeout(fn, ms),
+  log: () => {},
+  toast: () => {},
+  model: () => window.DATA.models.find(m => m.id === KP_S.primary),
+  render: renderKP,
+};
+if (!window.APP && (document.getElementById('kp-modeltest') || document.getElementById('kp-arch'))) renderKP();
+
 /* ---------- События ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-x2],[data-xcat],[data-xflow]');
-  if (!t || !window.APP) return;
+  if (!t || (!window.APP && !document.getElementById('kp-arch'))) return;
   const d = t.dataset, { render, log, toast, model } = A();
-  if (d.xcat) { openCat(JSON.parse(d.xcat)); return; }
+  if (d.xcat) { if (window.APP) openCat(JSON.parse(d.xcat)); return; }
   if (d.xflow) { const n = +d.xflow; S().flow = S().flow === n ? null : n; render(); return; }
   switch (d.x2) {
     case 'd2start': d2Start(); break;
@@ -281,5 +302,5 @@ document.addEventListener('click', e => {
     case 'print': window.print(); break;
   }
 });
-document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.thr && window.APP) S().mt.thr[t.dataset.thr] = t.value; });
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.thr && (window.APP || document.getElementById('kp-modeltest'))) S().mt.thr[t.dataset.thr] = t.value; });
 })();
