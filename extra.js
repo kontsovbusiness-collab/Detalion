@@ -176,27 +176,17 @@ function vModelTest(embed = false) {
   }).join('');
   const best = (key, low) => { const v = MT.map(r => r[key]); return low ? Math.min(...v) : Math.max(...v); };
   const cell = (r, key, suf, low) => `<td class="num ${r[key] === best(key, low) ? 'bestc' : ''}">${String(r[key]).replace('.', ',')}${suf}</td>`;
-  const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол (макет отчёта)</h2>${pill('grey', 'иллюстративные цифры · замер на ваших данных на Этапе 0')}</div>
-    <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Латентность</th><th class="num">₽ / заявка</th><th>ЦОД</th><th class="noprint"></th></tr></thead><tbody>
-    ${MT.map(r => `<tr class="${r.falseOk ? 'low' : ''}"><td><b>${name(r.id).name}</b>${r.id === S().primary ? ' ' + pill('blue', 'основная') : r.id === S().reserve ? ' ' + pill('grey', 'резерв') : ''}</td>
+  const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол</h2><div class="btn-row">${pill('grey', 'иллюстративный макет · реальный замер на Этапе 0')}<button class="btn sm adm noprint" data-x2="mtrun" ${m.run ? 'disabled' : ''}>↻ Повторить прогон</button></div></div>
+    <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Скорость</th><th class="num">₽ / заявка</th><th class="noprint"></th></tr></thead><tbody>
+    ${MT.map(r => `<tr class="${r.falseOk ? 'low' : ''}"><td><b>${name(r.id).name}</b><div class="small muted">${name(r.id).provider}</div>${r.id === S().primary ? ' ' + pill('blue', 'основная') : r.id === S().reserve ? ' ' + pill('grey', 'резерв') : ''}</td>
       ${cell(r, 'rows', '%')}${cell(r, 'arts', '%')}<td class="num">${r.falseOk ? `<b style="color:var(--r)">${r.falseOk}</b>` : '0'}</td>${cell(r, 'manual', '%', true)}<td class="num">${r.asks}</td>${cell(r, 'sec', ' с', true)}${cell(r, 'rub', ' ₽', true)}
-      <td class="small">${name(r.id).where}</td><td class="adm noprint"><div class="btn-row"><button class="btn sm" data-x2="mtprim" data-v="${r.id}">Основная</button><button class="btn sm" data-x2="mtres" data-v="${r.id}">Резерв</button></div></td></tr>`).join('')}
-    </tbody></table></div>
-    <div class="callout red" style="margin-top:12px"><span class="ic">!</span><div class="small"><b>Отклонение по критерию 0 ложных совпадений:</b> Qwen3-235B — 1 ложноположительный артикул (при допустимом пороге 0 для выпуска КП).</div></div>
-    <h2 style="margin:14px 0 8px">Точность по типам входных файлов</h2>
-    <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th>${MT_SET.map(([t, n]) => `<th class="num">${t}<div class="small muted">${n} шт.</div></th>`).join('')}</tr></thead><tbody>
-    ${MT.map(r => `<tr><td><b>${name(r.id).name}</b></td>${r.by.map(v => `<td class="num ${v < 90 ? 'warnc' : ''}">${fmt(v, 1)}%</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : '';
+      <td class="adm noprint"><div class="btn-row"><button class="btn sm" data-x2="mtprim" data-v="${r.id}">Основная</button><button class="btn sm" data-x2="mtres" data-v="${r.id}">Резерв</button></div></td></tr>`).join('')}
+    </tbody></table></div></div>` : '';
+  if (embed) {
+    return `${m.run || !done ? `<div class="box"><div class="box-h"><h2>Выполнение стенда</h2>${pill('blue', `${m.prog} / ${MT_TOTAL}`)}</div><div class="tbl"><table><tbody>${progress}</tbody></table></div></div>` : ''}${results}`;
+  }
   const thr = m.thr;
-  const hdr = embed ? '' : `<h1>Протокол испытаний моделей · этап 0</h1><p class="lead">Стенд сравнительного тестирования на 20 эталонных заявках</p>`;
-  return `${hdr}
-  <div class="grid2" style="align-items:start"><div class="box"><div class="box-h"><h2>Структура выборки (20 заявок)</h2></div>
-    <div class="tbl"><table><tbody>${MT_SET.map(([t, n]) => `<tr><td>${t}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="box"><div class="box-h"><h2>Контролируемые метрики</h2></div><ul class="small" style="margin:0;padding-left:18px">
-    <li><b>Строк верно</b> — совпадение артикула, количества, ед. изм. и порядка</li>
-    <li><b>Артикулов верно</b> — корректная привязка к источнику</li>
-    <li><b>Ложные совпадения</b> — подтверждение отсутствующего артикула (норматив: 0)</li>
-    <li><b>Ручные правки</b> — доля корректировок оператором</li>
-    <li><b>Латентность и ₽ / заявка</b> — по биллингу провайдера</li></ul></div></div>
+  return `<h1>Протокол испытаний моделей · этап 0</h1><p class="lead">Стенд сравнительного тестирования на 20 эталонных заявках</p>
   <div class="box"><div class="box-h"><h2>Выполнение стенда</h2><div class="btn-row">${m.prog ? pill(done ? 'green' : 'blue', done ? 'выполнено' : `${m.prog} / ${MT_TOTAL}`) : ''}<button class="btn pri adm noprint" data-x2="mtrun" ${m.run ? 'disabled' : ''}>${done ? 'Повторить прогон' : '▶ Запустить стенд'}</button></div></div>
     <div class="tbl"><table><tbody>${progress}</tbody></table></div></div>
   ${results}
@@ -206,61 +196,47 @@ function vModelTest(embed = false) {
     <label class="field">Ручных правок, макс. %<input data-thr="manual" value="${thr.manual}" placeholder="не задано"></label></div></div>`;
 }
 
-/* ---------- Архитектура и потоки данных ---------- */
+/* ---------- Архитектура ---------- */
 const N = {
   b24: [30, 60, 190, 'Битрикс24', 'сделки, файлы, стадии'], mail: [30, 150, 190, 'Почта snab@detali-on.ru', 'IMAP / SMTP · BCC'], c1: [30, 240, 190, '1С УТ 11', 'выгрузка остатков XLSX'],
-  sup: [30, 330, 190, 'Поставщики', 'переписка через snab@'], users: [30, 420, 190, 'Сотрудники Деталиона', 'браузер, HTTPS, 3 роли'],
-  integ: [290, 70, 230, 'Интеграции', 'Б24 REST · IMAP/SMTP · XLSX'], orch: [290, 160, 230, 'Оркестратор', 'очередь, состояния, без дублей'],
+  sup: [30, 330, 190, 'Поставщики', 'переписка через snab@'], users: [30, 420, 190, 'Сотрудники', 'браузер, HTTPS, 3 роли'],
+  integ: [290, 70, 230, 'Интеграции', 'Б24 · почта · XLSX'], orch: [290, 160, 230, 'Оркестратор', 'очередь, состояния, без дублей'],
   db: [290, 250, 230, 'PostgreSQL', 'заявки, источники, история цен'], audit: [290, 340, 230, 'Журнал аудита', 'действие, время, основание'], panel: [290, 420, 230, 'Веб-панель', 'очередь, подтверждения, стоп'],
   gw: [545, 70, 225, 'LLM-шлюз', 'скрытие ПД, резерв, лимиты'], fin: [545, 160, 225, 'Финансы и проверка', 'наценки, НДС, курсы — код'],
-  xlsx: [545, 250, 225, 'XLSX по шаблонам', 'защищённые ячейки, хеш'], sec: [545, 340, 225, 'Секреты', 'ключи и пароли вне Git'], bak: [545, 420, 225, 'Резервное копирование', 'ночью, с шифрованием'],
-  yai: [850, 50, 230, 'Yandex AI Studio', 'основная модель · РФ'], cru: [850, 130, 230, 'Cloud.ru Models', 'резервная модель · РФ'], ocr: [850, 210, 230, 'Yandex Vision OCR', 'фото и сканы · РФ'],
-  disk: [850, 290, 230, 'Яндекс Диск', 'папки сделок, без ПД физлиц'], s3: [850, 370, 230, 'S3 Object Storage', 'бэкапы 30 дней · РФ'], cbr: [850, 450, 230, 'ЦБ РФ', 'курсы EUR, USD, CNY'],
+  xlsx: [545, 250, 225, 'XLSX по шаблонам', 'защищённые ячейки, хеш'], sec: [545, 340, 225, 'Секреты', 'ключи вне репозитория'], bak: [545, 420, 225, 'Резервное копирование', 'ночью, с шифрованием'],
+  yai: [850, 50, 230, 'Yandex AI Studio', 'основная модель'], cru: [850, 130, 230, 'Cloud.ru Models', 'резервная модель'], ocr: [850, 210, 230, 'Yandex Vision OCR', 'фото и сканы'],
+  disk: [850, 290, 230, 'Яндекс Диск', 'папки сделок'], s3: [850, 370, 230, 'Object Storage (S3)', 'бэкапы 30 дней'], cbr: [850, 450, 230, 'ЦБ РФ', 'курсы EUR, USD, CNY'],
 };
 const FLOWS = [
-  { n: 1, a: 'b24', b: 'integ', p: [[220, 88], [290, 92]], t: 'Битрикс24 ⇄ сервер', data: 'Сделка, комментарии, вложения; обратно — стадии, комментарии, утверждённое КП', pd: 'Да (контакты контрагента)', geo: 'РФ · VDS заказчика', keep: 'На период работы + 12 мес.' },
-  { n: 2, a: 'mail', b: 'integ', p: [[220, 178], [290, 104]], t: 'Почта ⇄ сервер', data: 'Исходящие запросы (From/BCC snab@), входящие ответы и прайс-листы', pd: 'Да (подписи поставщиков)', geo: 'РФ · почта заказчика → сервер', keep: 'Оригиналы в IMAP; в БД — цены и Message-ID' },
-  { n: 3, a: 'c1', b: 'integ', p: [[220, 268], [290, 116]], t: '1С → сервер', data: 'Выгрузка свободных остатков XLSX: артикул, количество, склад, дата', pd: 'Нет', geo: 'РФ', keep: 'Ротация 30 выгрузок' },
-  { n: 4, a: 'sup', b: 'mail', p: [[30, 358], [14, 358], [14, 178], [30, 178]], t: 'Поставщики ⇄ почта', data: 'Штатная электронная переписка отдела снабжения', pd: 'Да', geo: 'Почтовый сервер заказчика', keep: 'По регламенту почты' },
-  { n: 5, a: 'users', b: 'panel', p: [[220, 448], [290, 448]], t: 'Сотрудники ⇄ панель', data: 'Очередь, карточки сделок, подтверждения, журнал аудита', pd: 'Да (ролевой доступ)', geo: 'РФ · HTTPS (TLS 1.3)', keep: 'Журнал аудита — 3 года' },
-  { n: 6, a: 'gw', b: 'yai', p: [[770, 90], [850, 78]], t: 'LLM-шлюз → Yandex AI Studio', data: 'Обезличенные строки заявок и ответов поставщиков', pd: 'Нет (удалены в шлюзе)', geo: 'РФ · Yandex Cloud', keep: 'Без логирования промптов у провайдера' },
-  { n: 7, a: 'gw', b: 'cru', p: [[770, 100], [850, 158]], t: 'LLM-шлюз → Cloud.ru (резерв)', data: 'Аналогично потоку 6 (активируется при failover)', pd: 'Нет (удалены в шлюзе)', geo: 'РФ · Cloud.ru', keep: 'По договору обработки ЦОД РФ' },
-  { n: 8, a: 'gw', b: 'ocr', p: [[770, 114], [850, 238]], t: 'LLM-шлюз → Vision OCR', data: 'Изображения вложений после локального маскирования рамок ПД', pd: 'Минимизировано (маска)', geo: 'РФ · Yandex Cloud', keep: 'Синхронный запрос без хранения' },
-  { n: 9, a: 'xlsx', b: 'disk', p: [[770, 278], [850, 318]], t: 'Сервер → Яндекс Диск', data: 'Файлы свода и КП в директориях сделок', pd: 'Нет ПД физлиц', geo: 'РФ', keep: 'По регламенту хранилища' },
-  { n: 10, a: 'bak', b: 's3', p: [[770, 448], [850, 398]], t: 'Бэкапы → S3 хранилище', data: 'Шифрованные дампы PostgreSQL и шаблонов (AES-256)', pd: 'Да (зашифровано)', geo: 'РФ · S3', keep: 'Автоудаление через 30 суток' },
-  { n: 11, a: 'cbr', b: 'fin', p: [[850, 478], [810, 478], [810, 188], [770, 188]], t: 'ЦБ РФ → финансы', data: 'Котировки EUR, USD, CNY на дату расчёта', pd: 'Нет', geo: 'РФ · cbr.ru', keep: 'Архив курсов в БД' },
+  { n: 1, p: [[220, 88], [290, 92]], bi: true },
+  { n: 2, p: [[220, 178], [290, 104]], bi: true },
+  { n: 3, p: [[220, 268], [290, 116]] },
+  { n: 4, p: [[30, 358], [14, 358], [14, 178], [30, 178]], bi: true },
+  { n: 5, p: [[220, 448], [290, 448]], bi: true },
+  { n: 6, p: [[770, 90], [850, 78]] },
+  { n: 7, p: [[770, 100], [850, 158]] },
+  { n: 8, p: [[770, 114], [850, 238]] },
+  { n: 9, p: [[770, 278], [850, 318]] },
+  { n: 10, p: [[770, 448], [850, 398]] },
+  { n: 11, p: [[850, 478], [810, 478], [810, 188], [770, 188]] },
 ];
 const INNER = [[[405, 126], [405, 160]], [[405, 216], [405, 250]], [[405, 306], [405, 340]], [[405, 396], [405, 420]], [[520, 188], [545, 188]], [[520, 172], [545, 112]], [[657, 216], [657, 250]], [[520, 290], [532, 290], [532, 448], [545, 448]]];
 
 function vArch(embed = false) {
-  const f = S().flow, fl = FLOWS.find(x => x.n === f);
-  const on = id => fl && (fl.a === id || fl.b === id);
-  const node = (id, [x, y, w, t, s]) => `<g class="nd ${on(id) ? 'on' : ''}" ${['yai', 'cru', 'ocr', 'disk', 's3', 'cbr'].includes(id) ? 'data-ext="1"' : ''}><rect x="${x}" y="${y}" width="${w}" height="56" rx="8"/><text x="${x + 12}" y="${y + 23}" class="t1">${t}</text><text x="${x + 12}" y="${y + 42}" class="t2">${s}</text></g>`;
+  const node = (id, [x, y, w, t, s]) => `<g class="nd" ${['yai', 'cru', 'ocr', 'disk', 's3', 'cbr'].includes(id) ? 'data-ext="1"' : ''}><rect x="${x}" y="${y}" width="${w}" height="56" rx="8"/><text x="${x + 12}" y="${y + 23}" class="t1">${t}</text><text x="${x + 12}" y="${y + 42}" class="t2">${s}</text></g>`;
   const pts = p => p.map(q => q.join(',')).join(' ');
-  const mid = p => { const a = p[Math.floor((p.length - 1) / 2)], b = p[Math.floor((p.length - 1) / 2) + 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
-  const svg = `<svg class="arch" viewBox="0 0 1100 610" role="img" aria-label="Схема архитектуры и потоков данных">
-    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7A8496"/></marker>
-    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2453A0"/></marker></defs>
+  const svg = `<svg class="arch" viewBox="0 0 1100 605" role="img" aria-label="Схема архитектуры">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7A8496"/></marker></defs>
     <text x="20" y="40" class="grp">Системы Деталиона</text>
-    <rect x="270" y="30" width="520" height="476" rx="12" class="frame"/><text x="290" y="54" class="grp">Сервер агента · Облачный VDS в РФ · аккаунт ООО «Деталион»</text>
-    <text x="850" y="36" class="grp">Сервисы в РФ · аккаунты Деталиона</text>
+    <rect x="270" y="30" width="520" height="476" rx="12" class="frame"/><text x="290" y="54" class="grp">Сервер агента</text>
+    <text x="850" y="36" class="grp">Yandex Cloud / Cloud.ru</text>
     ${INNER.map(p => `<polyline points="${pts(p)}" class="in"/>`).join('')}
     ${Object.entries(N).map(([id, v]) => node(id, v)).join('')}
-    ${FLOWS.map(x => { const [mx, my] = mid(x.p); return `<g class="fl ${f === x.n ? 'on' : ''}" data-xflow="${x.n}"><polyline points="${pts(x.p)}" marker-end="url(#${f === x.n ? 'ar2' : 'ar'})" ${[1, 2, 4, 5].includes(x.n) ? `marker-start="url(#${f === x.n ? 'ar2' : 'ar'})"` : ''}/><circle cx="${mx}" cy="${my}" r="11"/><text x="${mx}" y="${my + 4}" text-anchor="middle">${x.n}</text></g>`; }).join('')}
-    <rect x="20" y="530" width="770" height="60" rx="10" class="off"/><text x="40" y="556" class="t1">Изолированный внешний контур</text><text x="40" y="576" class="t2">Действующий ИИ-аудитор продаж (Google Apps Script → OpenAI) и Google Drive — без интеграции и изменений</text>
-    <text x="850" y="545" class="t2">Выбор номера маршрута</text><text x="850" y="563" class="t2">подсвечивает связанные узлы</text>
+    ${FLOWS.map(x => `<g class="fl"><polyline points="${pts(x.p)}" marker-end="url(#ar)" ${x.bi ? 'marker-start="url(#ar)"' : ''}/></g>`).join('')}
+    <rect x="20" y="530" width="770" height="58" rx="10" class="off"/><text x="40" y="555" class="t1">Изолированный контур</text><text x="40" y="574" class="t2">Действующий ИИ-аудитор продаж и Google Drive — без интеграции и изменений</text>
   </svg>`;
-  const rows = FLOWS.map(x => `<tr class="click ${f === x.n ? 'sel' : ''}" data-xflow="${x.n}"><td class="num"><b>${x.n}</b></td><td><b>${x.t}</b></td><td class="small">${x.data}</td><td class="small">${x.pd}</td><td class="small">${x.geo}</td><td class="small">${x.keep}</td></tr>`).join('');
-  const hdr = embed ? '' : `<div class="box-h" style="margin-bottom:4px"><h1>Архитектура и потоки данных</h1><button class="btn sm noprint" data-x2="print">Печать / PDF</button></div><p class="lead">Схема контура и реестр передачи данных (152-ФЗ)</p>`;
-  return `${hdr}
-  <div class="box arch-wrap">${svg}</div>
-  <div class="box"><div class="box-h"><h2>Реестр потоков данных (клик по строке подсвечивает маршрут)</h2><span class="small muted">состав · ПД · локализация · хранение</span></div>
-  <div class="tbl" style="overflow:auto"><table><thead><tr><th>№</th><th>Маршрут</th><th>Состав данных</th><th>Наличие ПД</th><th>Локализация</th><th>Регламент хранения</th></tr></thead><tbody>${rows}</tbody></table></div></div>${embed ? '' : `
-  <div class="grid3 print-keep">
-    <div class="box"><h2 style="margin-bottom:6px">Граница ИИ / код</h2><p class="small" style="margin:0"><b>ИИ:</b> парсинг вложений, OCR, извлечение цен из ответов, маппинг колонок прайсов.<br><b>Код:</b> SQL-поиск каталогов, расчёт цен/НДС/курсов, валидация, запись XLSX, SMTP, Б24.</p></div>
-    <div class="box"><h2 style="margin-bottom:6px">Отказоустойчивость LLM</h2><p class="small" style="margin:0">Таймаут основной модели (3 попытки) → автопереключение на резервный провайдер. При отказе обоих провайдеров задачи удерживаются в очереди БД без потери шага.</p></div>
-    <div class="box"><h2 style="margin-bottom:6px">Контур владения</h2><p class="small" style="margin:0">Инфраструктура, ключи API и хранилища оформляются на ООО «Деталион». Раздельные сервисные УЗ с минимальными правами. Полное отчуждение кода и схемы БД.</p></div>
-  </div>`}`;
+  const hdr = embed ? '' : `<div class="box-h" style="margin-bottom:4px"><h1>Схема архитектуры</h1><button class="btn sm noprint" data-x2="print">Печать / PDF</button></div>`;
+  return `${hdr}<div class="box arch-wrap">${svg}</div>`;
 }
 
 window.EXTRA_VIEWS = { deal2: vDeal2, modeltest: vModelTest, arch: vArch };

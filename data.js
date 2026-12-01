@@ -95,10 +95,10 @@ window.DATA = {
   ],
 
   models: [
-    { id: 'ygpt', provider: 'Yandex AI Studio', name: 'YandexGPT Pro 5.1', where: 'РФ, Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'alice', provider: 'Yandex AI Studio', name: 'Alice AI LLM', where: 'РФ, Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'qwen', provider: 'Cloud.ru Foundation Models', name: 'Qwen3-235B', where: 'РФ, Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'kimi', provider: 'Cloud.ru Foundation Models', name: 'Kimi K2', where: 'РФ, Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'ocr', provider: 'Yandex Vision', name: 'Vision OCR', where: 'РФ, Yandex Cloud', price: 'за страницу', kind: 'OCR / фото' },
+    { id: 'ygpt', provider: 'Yandex AI Studio', name: 'YandexGPT Pro 5.1', where: 'Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'alice', provider: 'Yandex AI Studio', name: 'Alice AI LLM', where: 'Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'qwen', provider: 'Cloud.ru Foundation Models', name: 'Qwen3-235B', where: 'Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'kimi', provider: 'Cloud.ru Foundation Models', name: 'Kimi K2', where: 'Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'ocr', provider: 'Yandex Vision', name: 'Vision OCR', where: 'Yandex Cloud', price: 'за страницу', kind: 'OCR / фото' },
   ],
 };

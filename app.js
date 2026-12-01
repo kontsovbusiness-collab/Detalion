@@ -709,10 +709,10 @@ function vSuppliers() {
   <tr><td><b>ИП Герцев И.Н.</b></td><td>Geringhoff, ножи · выделенный канал</td><td>MAX (вручную)</td><td>Ставрополь</td><td>без НДС</td><td class="num">—</td><td class="num">—</td></tr></tbody></table></div>`;
 }
 function vModels() {
-  return `<h1>Модели и лимиты</h1><p class="lead">Конфигурация LLM-шлюза · локализация ЦОД: РФ</p>
+  return `<h1>Модели и лимиты</h1><p class="lead">Конфигурация LLM-шлюза</p>
   <div class="grid2"><div class="box"><div class="box-h"><h2>Провайдеры</h2></div>
-  <div class="tbl"><table><thead><tr><th>Модель</th><th>Провайдер</th><th>ЦОД</th><th>Назначение</th><th>Статус</th></tr></thead><tbody>
-  ${D.models.map(m => `<tr><td><b>${m.name}</b><div class="small muted">${m.price}</div></td><td>${m.provider}</td><td>${m.where}</td><td>${m.kind}</td>
+  <div class="tbl"><table><thead><tr><th>Модель</th><th>Провайдер</th><th>Назначение</th><th>Статус</th></tr></thead><tbody>
+  ${D.models.map(m => `<tr><td><b>${m.name}</b><div class="small muted">${m.price}</div></td><td>${m.provider}</td><td>${m.kind}</td>
     <td>${m.id === S.primary ? pill('blue', 'основная') : m.id === S.reserve ? pill('grey', 'резерв') : m.kind === 'Текст' ? `<span class="adm"><button class="btn sm" data-prim="${m.id}">Назначить основной</button></span>` : pill('green', 'OCR')}</td></tr>`).join('')}</tbody></table></div>
   <div class="btn-row adm" style="margin-top:12px"><button class="btn danger-o" data-act="fail">Тест отказа основной модели</button>${S.failover ? '<button class="btn" data-act="recover">Восстановить основную</button>' : ''}</div></div>
   <div><div class="box"><div class="box-h"><h2>Бюджет API</h2></div>
