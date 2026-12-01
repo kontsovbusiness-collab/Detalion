@@ -176,7 +176,7 @@ function vModelTest(embed = false) {
   }).join('');
   const best = (key, low) => { const v = MT.map(r => r[key]); return low ? Math.min(...v) : Math.max(...v); };
   const cell = (r, key, suf, low) => `<td class="num ${r[key] === best(key, low) ? 'bestc' : ''}">${String(r[key]).replace('.', ',')}${suf}</td>`;
-  const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол</h2><div class="btn-row">${pill('grey', 'иллюстративный макет · реальный замер на Этапе 0')}<button class="btn sm adm noprint" data-x2="mtrun" ${m.run ? 'disabled' : ''}>↻ Повторить прогон</button></div></div>
+  const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол</h2>${pill('grey', 'иллюстративный макет')}</div>
     <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Скорость</th><th class="num">₽ / заявка</th><th class="noprint"></th></tr></thead><tbody>
     ${MT.map(r => `<tr class="${r.falseOk ? 'low' : ''}"><td><b>${name(r.id).name}</b><div class="small muted">${name(r.id).provider}</div>${r.id === S().primary ? ' ' + pill('blue', 'основная') : r.id === S().reserve ? ' ' + pill('grey', 'резерв') : ''}</td>
       ${cell(r, 'rows', '%')}${cell(r, 'arts', '%')}<td class="num">${r.falseOk ? `<b style="color:var(--r)">${r.falseOk}</b>` : '0'}</td>${cell(r, 'manual', '%', true)}<td class="num">${r.asks}</td>${cell(r, 'sec', ' с', true)}${cell(r, 'rub', ' ₽', true)}
