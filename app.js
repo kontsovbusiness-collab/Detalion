@@ -514,7 +514,7 @@ function vQueue() {
     const [t, s] = me ? [tone, st] : xq ? xq : [q.tone, q.status];
     const live = me || q.id === 16431 || q.chunked;
     const spinning = (me && S.stage >= 0 && !S.waiting && !S.kpDone && !S.stopped) || (q.id === 16431 && S.d2 && [0, 1, 2, 4].includes(S.d2.stage) && !S.stopped);
-    return `<tr class="click ${me ? 'sel' : ''} ${t === 'yellow' ? 'wait' : ''}" data-open="${q.id}">
+    return `<tr class="${live ? 'click' : ''} ${me ? 'sel' : ''} ${t === 'yellow' ? 'wait' : ''}" ${live ? `data-open="${q.id}"` : ''}>
       <td><b class="${live ? 'link' : ''}">${q.id}</b>${q.tag ? `<span class="tag-mini">${q.tag}</span>` : ''}</td><td>${q.client}</td><td>Geringhoff</td><td class="num">${q.pos}</td><td>${q.deadline}</td>
       <td>${q.urgent ? pill('red', 'Срочно') : pill('grey', 'Обычно')}</td>
       <td>${pill(t, s)}${q.progress ? `<span class="prog">${Array.from({ length: q.progress[1] }, (_, k) => `<i class="${k < q.progress[0] ? 'on' : ''}"></i>`).join('')}</span>` : ''}

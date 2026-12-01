@@ -3,15 +3,12 @@ window.DATA = {
   steps: ['Заявка', 'Разбор', 'Артикулы', 'Источники', 'Письма', 'Рассылка', 'Ответы', 'Свод', 'Проверка', 'КП'],
 
   queue: [
+    { id: 16414, client: 'ООО «Агро-Юг»', pos: 8, deadline: '29.10.2026 17:00', urgent: false, status: '', tone: '', tag: 'XLSX' },
     { id: 16431, client: 'ООО «Агро-Степь»', pos: 5, deadline: '29.10.2026 17:00', urgent: true, status: 'Новая', tone: 'grey', tag: 'Фото' },
     { id: 16429, client: 'АО «АгроХолдинг Кубань»', pos: 284, deadline: '30.10.2026 17:00', urgent: false, status: 'Разбор: пакет 5 из 6', tone: 'blue', progress: [5, 6], tag: 'Пакеты', chunked: true },
-    { id: 16427, client: 'ООО «АгроНива»', pos: 12, deadline: '30.10.2026 17:00', urgent: false, status: 'Разбор', tone: 'blue' },
     { id: 16422, client: 'ООО «Агро-Альянс»', pos: 21, deadline: '29.10.2026 17:00', urgent: true, status: 'Ждём поставщиков 3 из 5', tone: 'blue', progress: [3, 5] },
-    { id: 16419, client: 'ООО «АгроПоле»', pos: 3, deadline: '29.10.2026 17:00', urgent: false, status: 'Свод готов — на проверке', tone: 'blue' },
-    { id: 16414, client: 'ООО «Агро-Юг»', pos: 8, deadline: '29.10.2026 17:00', urgent: false, status: '', tone: '', tag: 'XLSX' },
     { id: 16411, client: 'ООО «Агро-Тех»', pos: 6, deadline: '29.10.2026 17:00', urgent: true, status: 'Ждёт подтверждения КП', tone: 'yellow' },
     { id: 16408, client: 'ООО «АгроНива»', pos: 7, deadline: '28.10.2026 17:00', urgent: false, status: 'КП в Б24', tone: 'green' },
-    { id: 16403, client: 'ООО «Агро-Степь»', pos: 9, deadline: '28.10.2026 17:00', urgent: true, status: 'Ошибка проверки', tone: 'red' },
   ],
 
   // cat: страница каталога Rota Disc 2008 с таблицей, diagram: страница со схемой, box: координаты строки в % страницы
