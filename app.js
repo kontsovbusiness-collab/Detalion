@@ -747,9 +747,7 @@ function vSettings() {
         <td class="num"><input class="ctl-in adm-in" style="width:58px" type="number" step="0.5" data-rmkp="${cur}" value="${r.markup}" ${dis}></td>
         <td class="num"><b>${fmt(eff)}</b></td><td>28.10.2026</td></tr>`;
     }).join('')}
-    </tbody></table></div></div>
-  <div class="box adm"><div class="box-h"><h2>Контроль идемпотентности</h2></div><p class="small">Состояние шагов фиксируется в PostgreSQL (transactional outbox). Повторная отправка SMTP по существующему ключу события исключена.</p>
-    <button class="btn" data-act="crash">Тест рестарта воркера</button></div></div></div>`;
+    </tbody></table></div></div></div></div>`;
 }
 function vAnalytics() {
   return `<h1>Показатели эксплуатации</h1><p class="lead">Период: 7 дней · контур Geringhoff</p>
@@ -972,10 +970,6 @@ document.addEventListener('click', e => {
       log('Шлюз LLM', `Таймаут основного провайдера (3/3) → переключение на резерв ${model().name}`, 'Автоматический failover', 's');
       toast(`Переключено на резерв: ${model().name}`, 'r'); render(); break;
     case 'recover': S.active = S.primary; S.failover = false; log('Шлюз LLM', `Основной провайдер восстановлен → ${model().name}`, 'Healthcheck'); render(); break;
-    case 'crash':
-      openModal(`<div class="modal-h"><h2>Рестарт воркера</h2><button class="x" data-close>×</button></div><div id="crash-out"><p><span class="spin"></span> Перезапуск процесса…</p></div>`);
-      setTimeout(() => { const o = $('#crash-out'); if (o) o.innerHTML = `<div class="callout green"><span class="ic">✓</span><div><b>Состояние восстановлено (14 с)</b><div class="small">Заявка №16414: шаг «${S.stage >= 0 ? D.steps[S.stage] : 'Новая'}». Повторных отправок SMTP: 0. Потерь очереди: 0.</div></div></div><button class="btn" data-close>Закрыть</button>`;
-        log('Система', `Рестарт воркера: состояние №16414 восстановлено с шага «${S.stage >= 0 ? D.steps[S.stage] : 'Новая'}», дублей SMTP: 0`, 'PostgreSQL transactional outbox'); render(); }, 1800); break;
   }
 });
 document.addEventListener('toggle', e => {
