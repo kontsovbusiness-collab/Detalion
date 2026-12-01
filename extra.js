@@ -73,7 +73,7 @@ function d2Ocr() {
   tick(1);
   log('OCR', 'Распознано 5 строк. Стр. 3: достоверность 41% (< порога 85%)', `Vision OCR + ${A().model().name}`);
   log('Каталог', 'Стр. 3 (шаблон 02510*, «подшипник 3203»): кандидаты 025104, 025105 (025103 отклонён: 6202). Отправлен запрос менеджеру в Б24', 'Запрет автоподстановки при низкой достоверности');
-  d.stage = 3; render(); toast('Сделка №16431: запрос уточнения менеджеру (стр. 3)');
+  d.stage = 3; render(); toast('Заявка №16431: запрос уточнения менеджеру (стр. 3)');
   later(600, d2Check);
 }
 function d2Check() {
@@ -83,23 +83,23 @@ function d2Check() {
   if (!d.answer) { tick(3); log('Каталог', 'Верифицировано 4/5 строк (Rota Disc 2008, узел 51/045). Ожидание ответа по стр. 3', 'Rota Disc 2008, стр. 53'); render(); return; }
   tick(2); d.stage = 5;
   log('Парсер', 'Разбор №16431 завершён: 5/5 позиций (4 авто, 1 подтверждена менеджером)', 'Контроль полноты: 5/5');
-  render(); A().toast('Сделка №16431: 5/5 позиций верифицировано', 'g');
+  render(); A().toast('Заявка №16431: 5/5 позиций верифицировано', 'g');
 }
 function d2Answer(art) {
   const d = S().d2, { log, render, later, tick, toast } = A();
   if (d.stage !== 3) return;
-  if (!art) { toast('Стр. 3 оставлена в статусе «На уточнении», повторное уведомление через 2 ч'); log('Менеджер ОП', 'Комментарий Б24: «уточню у клиента»', 'Сделка №16431', 'u'); render(); return; }
+  if (!art) { toast('Стр. 3 оставлена в статусе «На уточнении», повторное уведомление через 2 ч'); log('Менеджер ОП', 'Комментарий Б24: «уточню у клиента»', 'Сделка Б24 №16431', 'u'); render(); return; }
   d.answer = art; tick(12);
-  log('Менеджер ОП', `Подтверждён артикул ${art} (${art === '025104' ? '3203 2RS-C3' : '3203 Z-C3'})`, 'Комментарий Б24 · сделка №16431', 'u');
+  log('Менеджер ОП', `Подтверждён артикул ${art} (${art === '025104' ? '3203 2RS-C3' : '3203 Z-C3'})`, 'Комментарий в сделке Б24 №16431', 'u');
   d.stage = 4; render(); later(500, d2Check);
 }
 
-/* ---------- Отрисовка: сделка 16431 ---------- */
+/* ---------- Отрисовка: заявка 16431 ---------- */
 function catBtn(c, art, label) { return `<button class="link small" data-xcat='${JSON.stringify({ ...c, art })}'>${label || 'стр. ' + c.page}</button>`; }
 function vDeal2() {
   const { pill, esc } = A(), d = S().d2, [tone, st] = d2Status();
-  const head = `<div class="box"><div class="box-h"><h2>Сделка №16431 · Geringhoff · ООО «Агро-Степь»</h2><div class="btn-row">${pill('red', 'Срочно')}${pill(tone, st)}</div></div>
-    <p class="small muted" style="margin:0">Источник: вложение Б24 (${PHOTO.file}) · текстовое описание отсутствует · порог OCR: 85%</p></div>`;
+  const head = `<div class="box"><div class="box-h"><h2>Заявка №16431 · Geringhoff · ООО «Агро-Степь»</h2><div class="btn-row">${pill('red', 'Срочно')}${pill(tone, st)}</div></div>
+    <p class="small muted" style="margin:0">Источник: сделка Б24 №16431 (${PHOTO.file}) · текстовое описание отсутствует · порог OCR: 85%</p></div>`;
 
   const box = (b, cls, n) => `<div class="bx ${cls}" style="left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%">${n ? `<span class="n">${n}</span>` : ''}</div>`;
   const masked = d.stage >= 1 && !d.orig;
@@ -109,9 +109,9 @@ function vDeal2() {
     return '';
   }).join('') + (masked ? `<div class="mask" style="left:${PHOTO.pd.x}%;top:${PHOTO.pd.y}%;width:${PHOTO.pd.w}%;height:${PHOTO.pd.h}%">ПД скрыты</div><div class="mask" style="left:${PHOTO.sign.x}%;top:${PHOTO.sign.y}%;width:${PHOTO.sign.w}%;height:${PHOTO.sign.h}%">подпись</div>` : '');
   const photo = `<div class="box"><div class="box-h"><h2>Вложение: ${PHOTO.file}</h2>
-      ${d.stage >= 1 ? `<button class="btn sm" data-x2="d2orig">${d.orig ? 'Маскированный вид' : 'Исходный файл'}</button>` : ''}</div>
+      ${d.stage >= 1 ? `<div class="mode-sw" style="margin-left:0" role="group" aria-label="Режим просмотра вложения"><button type="button" class="${!d.orig ? 'on' : ''}" data-x2="d2mask" data-v="0">ПД скрыты</button><button type="button" class="${d.orig ? 'on' : ''}" data-x2="d2mask" data-v="1">Оригинал</button></div>` : ''}</div>
     <div class="ph"><img src="${PHOTO.img}" alt="Вложение заявки">${overlays}</div>
-    ${d.stage >= 1 ? `<p class="small muted" style="margin:8px 0 0">${d.orig ? 'Исходный файл (доступен только внутри контура Б24 / сервера).' : 'Кадр после маскирования ПД перед передачей в OCR / LLM.'}</p>` : ''}</div>`;
+    ${d.stage >= 1 ? `<p class="small muted" style="margin:8px 0 0">${d.orig ? 'Оригинал файла (доступен только внутри контура Б24 / сервера).' : 'ПД скрыты локально перед передачей кадра в OCR / LLM (152-ФЗ).'}</p>` : ''}</div>`;
 
   const rows = L2.slice(0, d.ocr).map((l, i) => {
     let art = l.art, status, how = '';
@@ -133,7 +133,7 @@ function vDeal2() {
   let ask = '';
   if (d.stage >= 3) {
     ask = `<div class="box"><div class="box-h"><h2>Запрос уточнения в Б24</h2>${d.answer ? pill('green', 'закрыт') : pill('yellow', 'ожидает ответа')}</div>
-      <div class="thread"><div class="msg"><div class="who">Система · комментарий в сделке №16431</div>
+      <div class="thread"><div class="msg"><div class="who">Система · комментарий в сделке Б24 №16431</div>
         Строка 3: низкая достоверность чтения последнего символа (<b>02510?</b>, «подшипник 3203»). Укажите требуемый артикул:
         <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Артикул</th><th>Спецификация</th><th>Каталог</th><th>Статус отбора</th></tr></thead><tbody>
         ${CAND.map(c => `<tr class="${c.fit ? '' : 'muted'}"><td class="mono">${c.art}</td><td>${c.spec}</td><td class="small">узел ${c.cat.node}, поз. ${c.cat.posn} ${catBtn(c.cat, c.art)}</td><td class="small">${c.fit ? pill('blue', 'кандидат') : pill('grey', 'отклонён')} ${c.why}</td></tr>`).join('')}
@@ -142,7 +142,7 @@ function vDeal2() {
         `<div class="btn-row" style="margin-top:10px"><span class="small muted">Ответ ОП:</span><button class="btn sm pri" data-x2="d2ans" data-v="025104">025104 (2RS)</button><button class="btn sm" data-x2="d2ans" data-v="025105">025105 (Z)</button><button class="btn sm" data-x2="d2ans" data-v="">Отложить</button></div>`}
       </div></div>`;
   }
-  const done = d.stage >= 5 ? `<div class="callout green"><span class="ic">✓</span><div><b>Верификация завершена (5/5 поз.)</b><div class="small">4 позиции распознаны автоматически, 1 подтверждена менеджером ОП. Следующий шаг — опрос источников.</div></div><button class="btn sm" data-view="deal" style="margin-left:auto">К сделке №16414</button></div>` : '';
+  const done = d.stage >= 5 ? `<div class="callout green"><span class="ic">✓</span><div><b>Верификация завершена (5/5 поз.)</b><div class="small">4 позиции распознаны автоматически, 1 подтверждена менеджером ОП. Следующий шаг — опрос источников.</div></div><button class="btn sm" data-view="deal" style="margin-left:auto">К заявке №16414</button></div>` : '';
   return head + done + `<div class="grid2 grid-d2"><div>${photo}</div><div>${table}${ask}</div></div>`;
 }
 
@@ -295,6 +295,7 @@ document.addEventListener('click', e => {
   switch (d.x2) {
     case 'd2start': d2Start(); break;
     case 'd2orig': S().d2.orig = !S().d2.orig; render(); break;
+    case 'd2mask': S().d2.orig = d.v === '1'; render(); break;
     case 'd2ans': d2Answer(d.v); break;
     case 'mtrun': mtRun(); break;
     case 'mtprim': { const s = S(); if (s.reserve === d.v) s.reserve = s.primary; s.primary = d.v; s.active = d.v; s.failover = false; log('Администратор', `По итогам теста назначил основной моделью ${model().name}`, 'Протокол теста моделей', 'u'); toast(`Основная модель: ${model().name}`, 'g'); render(); break; }

@@ -10,7 +10,7 @@ window.DATA = {
     { id: 16419, client: 'ООО «АгроПоле»', pos: 3, deadline: '29.10.2026 17:00', urgent: false, status: 'Свод готов — на проверке', tone: 'blue' },
     { id: 16414, client: 'ООО «Агро-Юг»', pos: 8, deadline: '29.10.2026 17:00', urgent: false, status: '', tone: '', tag: 'XLSX' },
     { id: 16411, client: 'ООО «Агро-Тех»', pos: 6, deadline: '29.10.2026 17:00', urgent: true, status: 'Ждёт подтверждения КП', tone: 'yellow' },
-    { id: 16408, client: 'ООО «АгроНива»', pos: 7, deadline: '28.10.2026 17:00', urgent: false, status: 'КП в сделке', tone: 'green' },
+    { id: 16408, client: 'ООО «АгроНива»', pos: 7, deadline: '28.10.2026 17:00', urgent: false, status: 'КП в Б24', tone: 'green' },
     { id: 16403, client: 'ООО «Агро-Степь»', pos: 9, deadline: '28.10.2026 17:00', urgent: true, status: 'Ошибка проверки', tone: 'red' },
   ],
 
@@ -98,8 +98,8 @@ window.DATA = {
   ],
 
   models: [
-    { id: 'ygpt', provider: 'Yandex AI Studio', name: 'YandexGPT Pro 5.1', where: 'РФ, Yandex Cloud', price: '0,80 ₽ / 1 тыс. токенов', kind: 'Текст' },
-    { id: 'alice', provider: 'Yandex AI Studio', name: 'Alice AI LLM', where: 'РФ, Yandex Cloud', price: '0,50 / 1,20 ₽', kind: 'Текст' },
+    { id: 'ygpt', provider: 'Yandex AI Studio', name: 'YandexGPT Pro 5.1', where: 'РФ, Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'alice', provider: 'Yandex AI Studio', name: 'Alice AI LLM', where: 'РФ, Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
     { id: 'qwen', provider: 'Cloud.ru Foundation Models', name: 'Qwen3-235B', where: 'РФ, Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
     { id: 'kimi', provider: 'Cloud.ru Foundation Models', name: 'Kimi K2', where: 'РФ, Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
     { id: 'ocr', provider: 'Yandex Vision', name: 'Vision OCR', where: 'РФ, Yandex Cloud', price: 'за страницу', kind: 'OCR / фото' },

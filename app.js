@@ -172,7 +172,7 @@ function confirmMail() {
 function sendMail(list) {
   S.waiting = null; S.stage = 5;
   D.suppliers.forEach(s => { if (!S.recipients[s.key]) S.letters[s.key] = 'skip'; });
-  tick(3); log('Администратор', `Утверждён список рассылки (${list.length}): ${list.map(s => s.key).join(', ')}`, 'Подтверждение получателей · сделка №16414', 'u');
+  tick(3); log('Администратор', `Утверждён список рассылки (${list.length}): ${list.map(s => s.key).join(', ')}`, 'Подтверждение получателей · заявка №16414', 'u');
   render();
   list.forEach((s, k) => later(400 + k * 350, () => {
     S.letters[s.key] = 'sent'; tick(1);
@@ -218,8 +218,8 @@ function confirmKP() {
   if (kpBlocked()) { toast('КП заблокировано: продажа ниже закупки', 'r'); return; }
   if (S.stopped) { toast('Активен общий стоп', 'r'); return; }
   S.kpVersion++; S.kpDone = true; S.waiting = null; S.stage = 9; S.tab = 'kp';
-  tick(4); log('Администратор', `Утверждено КП v${S.kpVersion} на сумму ${fmt(totals().sale)} ₽`, 'Сделка №16414', 'u');
-  tick(1); log('Система', `Выгружено КП_16414_Geringhoff_Агро-Юг_v${S.kpVersion}.xlsx → Б24 (стадия «Готовые КП») и Яндекс Диск`, 'Б24 REST · /Сделки/16414/');
+  tick(4); log('Администратор', `Утверждено КП v${S.kpVersion} на сумму ${fmt(totals().sale)} ₽`, 'Заявка №16414', 'u');
+  tick(1); log('Система', `Выгружено КП_16414_Geringhoff_Агро-Юг_v${S.kpVersion}.xlsx → сделка Б24 №16414 (стадия «Готовые КП») и Яндекс Диск`, 'Б24 REST · /Сделки/16414/');
   render(); toast(`КП v${S.kpVersion} выгружено в Б24`, 'g');
 }
 const translit = s => ({ 'Ландт': 'landt', 'Крамп': 'kramp', 'Ойл': 'oil-agro', 'Армада': 'armada-zip', 'Новое звено': 'nzveno' }[s] || 'supplier');
@@ -438,7 +438,7 @@ function dealStatus() {
   if (S.stage < 0) return ['grey', 'Новая'];
   if (S.waiting === 'mail') return ['yellow', 'Ждёт подтверждения рассылки'];
   if (S.waiting === 'kp') return kpBlocked() ? ['red', 'Ошибка проверки'] : ['yellow', 'Ждёт подтверждения КП'];
-  if (S.kpDone) return ['green', 'КП в сделке'];
+  if (S.kpDone) return ['green', 'КП в Б24'];
   if (S.stage === 6) { const n = Object.keys(S.answers).length; return ['blue', `Ждём поставщиков ${n} из ${Object.values(S.letters).filter(v => v !== 'skip').length}`]; }
   return ['blue', D.steps[S.stage] + '…'];
 }
@@ -446,11 +446,11 @@ function navCount() { return D.queue.filter(q => q.tone === 'yellow').length + (
 
 function render() {
   document.body.classList.toggle('ro', S.role === 'manager');
+  if ($('#role')) $('#role').value = S.role;
   // шапка
   const m = model();
   $('#ind-model').innerHTML = `<span class="dot ${S.failover ? 'warn' : ''}"></span>Модель: <b>${m.name}</b>${S.failover ? ' (резерв)' : ''}`;
-  const pct = Math.min(100, S.spend / S.limit * 100);
-  $('#ind-spend').innerHTML = `Расход за месяц: <b>${fmt(S.spend + 4180)} ₽</b> из ${fmt0(S.limit)}`;
+  $('#ind-spend').innerHTML = `Расход за месяц: <b>${fmt(S.spend)} ₽</b> из ${fmt0(S.limit)}`;
   $('#btn-pause').textContent = S.paused ? '▶ Снять паузу' : '❚❚ Пауза рассылки';
   $('#btn-stop').textContent = S.stopped ? 'Снять стоп' : '⨯ Общий стоп';
   $('#btn-stop').className = 'btn sm ' + (S.stopped ? 'danger' : 'danger-o');
@@ -465,18 +465,22 @@ function render() {
   const nc = navCount(), mc = $('#mob-cnt');
   if (mc) { mc.hidden = !nc; mc.textContent = nc; }
   const d2w = window.EXTRA_WAITING ? window.EXTRA_WAITING() : 0;
-  const dealMeta = { deal: ['Сделка №16414', S.waiting ? 1 : 0], deal2: ['Сделка №16431', d2w] };
+  const dealMeta = { deal: ['Заявка №16414', S.waiting ? 1 : 0], deal2: ['Заявка №16431', d2w] };
   const items = [
     ['queue', 'Заявки', nc],
     ...S.openTabs.filter(k => dealMeta[k]).map(k => [k, dealMeta[k][0], dealMeta[k][1], true]),
-    ['sep', 'Справочники'],
-    ['catalogs', 'Каталоги'],
-    ['suppliers', 'Поставщики'],
-    ['sep', 'Управление'],
-    ['settings', 'Коэффициенты и курсы'],
-    ['models', 'Модели и лимиты'],
-    ['analytics', 'Показатели'],
-    ['journal', 'Журнал'],
+    ...(S.role !== 'manager' ? [
+      ['sep', 'Справочники'],
+      ['catalogs', 'Каталоги'],
+      ['suppliers', 'Поставщики'],
+      ['sep', 'Управление'],
+      ['settings', 'Коэффициенты и курсы'],
+      ['models', 'Модели и лимиты'],
+    ] : []),
+    ...(S.role === 'head' ? [
+      ['analytics', 'Показатели'],
+      ['journal', 'Журнал'],
+    ] : []),
   ];
   $('#nav').innerHTML = items.map(([v, t, c, x]) => v === 'sep' ? `<div class="sep">${t}</div>` :
     `<a data-view="${v}" class="${S.view === v ? 'on' : ''} ${x ? 'sub-deal' : ''}"><span class="t">${t}</span><span class="nav-r">${c ? `<span class="cnt">${c}</span>` : ''}${x ? `<button class="nav-x" data-xtab="${v}" title="Закрыть">×</button>` : ''}</span></a>`).join('');
@@ -488,9 +492,8 @@ function render() {
 function vQueue() {
   const [tone, st] = dealStatus();
   const newCnt = (S.stage < 0 ? 1 : 0) + (!S.d2 || S.d2.stage < 0 ? 1 : 0);
-  return `<h1>Очередь заявок</h1><p class="lead">Отдел снабжения · бренд Geringhoff</p>
-  <div class="callout blue"><span class="ic">ℹ</span><div><b>Опрос Битрикс24: активен (интервал 60 с, стадия «Отправлено в снабжение»)</b><div class="small">Всего в очереди: ${D.queue.length} · новых: ${newCnt} · требуют подтверждения оператора: ${navCount()}</div></div></div>
-  <div class="tbl"><table><thead><tr><th>№ сделки</th><th>Клиент</th><th>Бренд</th><th class="num">Позиций</th><th>Дедлайн</th><th>Срочность</th><th>Статус</th></tr></thead><tbody>
+  return `<h1>Очередь заявок</h1><p class="lead">Отдел снабжения · бренд Geringhoff · всего: <b>${D.queue.length}</b> · новых: <b>${newCnt}</b> · ждут подтверждения: <b>${navCount()}</b></p>
+  <div class="tbl"><table><thead><tr><th>№ заявки</th><th>Клиент</th><th>Бренд</th><th class="num">Позиций</th><th>Дедлайн</th><th>Срочность</th><th>Статус</th></tr></thead><tbody>
   ${D.queue.map(q => {
     const me = q.id === 16414, xq = window.EXTRA_QUEUE && window.EXTRA_QUEUE(q.id);
     const [t, s] = me ? [tone, st] : xq ? xq : [q.tone, q.status];
@@ -511,14 +514,14 @@ function vDeal() {
     return `<div class="st ${done ? 'done' : ''} ${cur ? 'cur' : ''} ${you ? 'you' : ''}" data-tabk="${k}"><div class="c">${done ? '✓' : k + 1}</div>${s}
       ${you ? '<div class="you-l">подтверждение</div>' : cur && S.stage >= 0 ? '<div class="you-l"><span class="spin"></span></div>' : ''}</div>`;
   }).join('');
-  const tabs = [['zayavka', 'Заявка'], ['pos', 'Позиции'], ['src', 'Источники (5)'], ['mail', 'Запросы SMTP'], ['svod', 'Свод'], ['check', 'Проверка'], ['kp', 'КП'], ['log', 'Журнал']];
+  const tabs = [['zayavka', 'Исходные данные'], ['pos', 'Позиции'], ['src', 'Источники (5)'], ['mail', 'Запросы SMTP'], ['svod', 'Свод'], ['check', 'Проверка'], ['kp', 'КП'], ['log', 'Журнал']];
   const body = { zayavka: tZayavka, pos: tPos, src: tSrc, mail: tMail, svod: tSvod, check: tCheck, kp: tKP, log: () => `<div class="box">${logList(S.log)}</div>` }[S.tab]();
-  return `<div class="box"><div class="box-h"><h2>Сделка №16414 · Geringhoff · ООО «Агро-Юг»</h2>${pill(tone, st)}</div><div class="stepper">${stepper}</div></div>
+  return `<div class="box"><div class="box-h"><h2>Заявка №16414 · Geringhoff · ООО «Агро-Юг»</h2>${pill(tone, st)}</div><div class="stepper">${stepper}</div></div>
   <div class="btn-row deal-tabs" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="btn sm ${S.tab === k ? 'pri' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
   ${body}`;
 }
 function tZayavka() {
-  return `<div class="box"><div class="box-h"><h2>Параметры сделки Б24</h2></div><div class="grid2">
+  return `<div class="box"><div class="box-h"><h2>Источник: сделка Б24 №16414</h2></div><div class="grid2">
     <dl class="kv"><dt>Стадия Б24</dt><dd>${S.kpDone ? 'Готовые КП' : 'В работе у снабжения'}</dd><dt>Приоритет</dt><dd>Обычный</dd>
     <dt>Дедлайн</dt><dd>29.10.2026 17:00</dd><dt>Контрагент</dt><dd>ООО «Агро-Юг»</dd><dt>Менеджер ОП</dt><dd>Иванова А.</dd><dt>Исполнитель</dt><dd>Отдел снабжения</dd></dl>
     <div><div class="quote"><span class="muted small">Комментарий менеджера</span><br><b>«Прошу расценить. Жатка Rota Disc, 2009 г. Можно аналоги.»</b></div>
@@ -550,7 +553,7 @@ function openGerzevModal() {
         <td><input class="ctl-in" style="width:110px;text-align:left" data-gzt="${i}" value="${esc(it.term || '3-5 дней')}"></td></tr>`; }).join('')}
     </tbody></table></div>
     <p class="small muted" style="margin:8px 0 0">Контрагент работает без НДС — для сопоставимости в своде автоматически начисляется расчётный НДС 22%.</p>
-    <div class="btn-row" style="margin-top:14px"><button class="btn pri" data-act="gz-save">✓ Сохранить в сделку и свод</button>${S.gerzev ? `<button class="btn danger-o" data-act="gz-clear">Удалить ответ</button>` : ''}<button class="btn" data-close>Отмена</button></div>`);
+    <div class="btn-row" style="margin-top:14px"><button class="btn pri" data-act="gz-save">✓ Сохранить в заявку и свод</button>${S.gerzev ? `<button class="btn danger-o" data-act="gz-clear">Удалить ответ</button>` : ''}<button class="btn" data-close>Отмена</button></div>`);
 }
 
 function tSrc() {
@@ -612,7 +615,7 @@ function tSvod() {
   }).join('');
   const foot = `<tr><td colspan="5"><b>Доставка по поставщику, ₽</b><div class="small muted">включается в себестоимость закупки</div></td>
     ${cols.map(c => `<td>${c in S.delivery && S.answers[c] ? `<input class="dl" data-deliv="${c}" value="${S.delivery[c]}" inputmode="decimal" aria-label="Доставка ${c}">` : '<span class="muted small">нет</span>'}</td>`).join('')}<td colspan="9"></td></tr>`;
-  return `<div class="box"><div class="box-h"><h2>Свод · сделка №16414</h2>
+  return `<div class="box"><div class="box-h"><h2>Свод · заявка №16414</h2>
     <div class="btn-row"><label class="small muted">Коэф. аналогов <input class="ctl-in adm-in" id="coef" type="number" step="0.05" value="${S.coef}"></label>
     <label class="small muted">Курс EUR <input class="ctl-in" id="rate" type="number" step="0.1" value="${S.rate}"></label>
     <button class="btn sm" data-act="xlsx-svod">Экспорт XLSX</button></div></div>
@@ -659,7 +662,7 @@ function tKP() {
     <span class="small muted">Утверждённая ревизия неизменяема; новые ответы формируют следующую версию.</span>
     <button class="btn sm" data-act="xlsx-kp" style="margin-left:auto">Экспорт XLSX</button></div></div>
   <div class="kp"><div class="kp-h"><div><div class="logo">DETALION</div><div class="small muted">ООО «Деталион», г. Ставрополь</div></div>
-    <div style="text-align:right"><b style="font-size:16px">Коммерческое предложение по сделке 16414</b><div class="small">Бренд: Geringhoff<br>Клиент: ООО «Агро-Юг»<br>Дата: 28.10.2026</div>${S.kpDone ? '<div class="stamp" style="margin-top:6px">УТВЕРЖДЕНО</div>' : ''}</div></div>
+    <div style="text-align:right"><b style="font-size:16px">Коммерческое предложение по заявке №16414</b><div class="small">Бренд: Geringhoff<br>Клиент: ООО «Агро-Юг»<br>Дата: 28.10.2026</div>${S.kpDone ? '<div class="stamp" style="margin-top:6px">УТВЕРЖДЕНО</div>' : ''}</div></div>
   <div class="tbl"><table><thead><tr><th>№</th><th>Артикул</th><th>Наименование</th><th class="num">Кол-во</th><th>Ед.</th><th class="num">Цена с НДС, ₽</th><th class="num">Сумма с НДС, ₽</th><th>Срок</th><th>Оригинал / аналог</th></tr></thead><tbody>
   ${T.rows.map((r, i) => `<tr><td>${i + 1}</td><td class="mono">${r.pos.art}</td><td>${r.pos.name}</td><td class="num">${r.pos.qty}</td><td>${r.pos.unit}</td><td class="num">${r.sale != null ? fmt(r.sale) : '—'}</td><td class="num">${r.sum != null ? fmt(r.sum) : '—'}</td><td>${r.term || '—'}</td><td>${r.kind || '—'}</td></tr>`).join('')}</tbody></table></div>
   <div class="sum">Итого с НДС: <b>${fmt(T.sale)} ₽</b> <span class="muted" style="margin-left:14px">в том числе НДС 22%: ${fmt(T.vatS)} ₽</span></div>
@@ -699,18 +702,18 @@ function vModels() {
   <div class="btn-row adm" style="margin-top:12px"><button class="btn danger-o" data-act="fail">Тест отказа основной модели</button>${S.failover ? '<button class="btn" data-act="recover">Восстановить основную</button>' : ''}</div></div>
   <div><div class="box"><div class="box-h"><h2>Бюджет API</h2></div>
     <label class="field">Месячный лимит, ₽<input id="limit" type="number" value="${S.limit}" step="1000"></label>
-    <div class="bar" style="margin-top:12px;height:10px"><i style="width:${Math.min(100, (S.spend + 4180) / S.limit * 100)}%"></i></div>
-    <p class="small muted">Факт: ${fmt(S.spend + 4180)} ₽. Порог уведомления: 90%, блокировка приёма новых задач: 100%.</p>
-    <dl class="kv" style="margin-top:10px"><dt>Сделка №16414</dt><dd>${fmt(S.spend)} ₽ · ${fmt0(S.tokens)} ток.</dd><dt>Средний расход</dt><dd>~140 ₽ / заявка</dd></dl></div>
+    <div class="bar" style="margin-top:12px;height:10px"><i style="width:${Math.min(100, S.spend / S.limit * 100)}%"></i></div>
+    <p class="small muted">Факт: ${fmt(S.spend)} ₽. Порог уведомления: 90%, блокировка приёма новых задач: 100%.</p>
+    <dl class="kv" style="margin-top:10px"><dt>Текущая сессия</dt><dd>${fmt(S.spend)} ₽ · ${fmt0(S.tokens)} ток.</dd></dl></div>
     <div class="box"><h2 style="margin-bottom:6px">Отказ обоих провайдеров</h2><p class="small" style="margin:0">Задачи переводятся в статус ожидания провайдера в очереди PostgreSQL; возобновление с последнего завершённого шага. Исходящие письма блокируются.</p></div></div></div>`;
 }
 function vSettings() {
-  return `<h1>Коэффициенты и курсы</h1><p class="lead">Приоритет правил: сделка → позиция → состояние → поставщик → бренд</p>
+  return `<h1>Коэффициенты и курсы</h1><p class="lead">Приоритет правил: заявка → позиция → состояние → поставщик → бренд</p>
   <div class="grid2"><div class="box"><div class="box-h"><h2>Матрица коэффициентов</h2></div><div class="tbl"><table><thead><tr><th>Уровень</th><th>Условие</th><th class="num">Коэф.</th></tr></thead><tbody>
     <tr><td>Бренд</td><td>Geringhoff · оригинал (прайс EUR)</td><td class="num">${S.origCoef}</td></tr>
     <tr><td>Бренд</td><td>Geringhoff · аналоги</td><td class="num">${S.coef}</td></tr>
     <tr><td>Состояние</td><td>Восстановленное</td><td class="num">1,45</td></tr><tr><td>Состояние</td><td>Б/у</td><td class="num">1,5</td></tr>
-    <tr><td>Поставщик</td><td>Армада (база без НДС)</td><td class="num">1,3</td></tr><tr><td>Сделка</td><td>№16414 — спец. правило</td><td class="num muted">—</td></tr></tbody></table></div></div>
+    <tr><td>Поставщик</td><td>Армада (база без НДС)</td><td class="num">1,3</td></tr><tr><td>Заявка</td><td>№16414 — спец. правило</td><td class="num muted">—</td></tr></tbody></table></div></div>
   <div><div class="box"><div class="box-h"><h2>Курсы ЦБ РФ</h2><span class="small muted">синхронизация 08:00 МСК</span></div><div class="tbl"><table><thead><tr><th>Валюта</th><th class="num">Курс ЦБ</th><th class="num">Надбавка</th><th>Дата</th></tr></thead><tbody>
     <tr><td>EUR</td><td class="num">${fmt(S.rate)}</td><td class="num">0%</td><td>28.10.2026</td></tr><tr><td>USD</td><td class="num">81,40</td><td class="num">0%</td><td>28.10.2026</td></tr><tr><td>CNY</td><td class="num">11,32</td><td class="num">1%</td><td>28.10.2026</td></tr></tbody></table></div></div>
   <div class="box adm"><div class="box-h"><h2>Контроль идемпотентности</h2></div><p class="small">Состояние шагов фиксируется в PostgreSQL (transactional outbox). Повторная отправка SMTP по существующему ключу события исключена.</p>
@@ -736,7 +739,7 @@ function download(kind) {
   if (!window.XLSX) { toast('Библиотека XLSX не загрузилась — нужен интернет', 'r'); return; }
   const T = totals(), wb = XLSX.utils.book_new();
   if (kind === 'kp') {
-    const aoa = [['ООО «Деталион», г. Ставрополь'], [`Коммерческое предложение по сделке 16414`], ['Бренд: Geringhoff', '', 'Клиент: ООО «Агро-Юг»', '', 'Дата: 28.10.2026'], [],
+    const aoa = [['ООО «Деталион», г. Ставрополь'], [`Коммерческое предложение по заявке №16414`], ['Бренд: Geringhoff', '', 'Клиент: ООО «Агро-Юг»', '', 'Дата: 28.10.2026'], [],
       ['№', 'Артикул', 'Наименование', 'Кол-во', 'Ед.', 'Цена с НДС, руб.', 'Сумма с НДС, руб.', 'Срок', 'Оригинал / аналог'],
       ...T.rows.map((r, i) => [i + 1, r.pos.art, r.pos.name, r.pos.qty, r.pos.unit, r.sale, { f: `D${i + 6}*F${i + 6}` }, r.term, r.kind]),
       [], ['', '', '', '', '', 'Итого с НДС:', { f: `SUM(G6:G${5 + T.rows.length})` }], ['', '', '', '', '', 'в т.ч. НДС 22%:', { f: `G${7 + T.rows.length}*22/120` }]];
@@ -744,7 +747,7 @@ function download(kind) {
     XLSX.utils.book_append_sheet(wb, ws, 'КП'); XLSX.writeFile(wb, `КП_16414_Geringhoff_Агро-Юг${S.kpVersion ? '_v' + S.kpVersion : ''}.xlsx`);
   } else {
     const cols = D.suppliers.map(s => s.key);
-    const aoa = [['Свод по сделке 16414 · Geringhoff · ООО «Агро-Юг»'], [], ['№', 'Артикул', 'Наименование', 'Кол-во', 'Ед.', ...cols, 'Оригинал', 'Мин. цена', 'Коэф.', 'Цена продажи', 'Сумма', 'Срок', 'Ори/аналог', 'Источник'],
+    const aoa = [['Свод по заявке №16414 · Geringhoff · ООО «Агро-Юг»'], [], ['№', 'Артикул', 'Наименование', 'Кол-во', 'Ед.', ...cols, 'Оригинал', 'Мин. цена', 'Коэф.', 'Цена продажи', 'Сумма', 'Срок', 'Ори/аналог', 'Источник'],
       ...T.rows.map((r, i) => [i + 1, r.pos.art, r.pos.name, r.pos.qty, r.pos.unit, ...cols.map(c => r.offers[c]?.p ?? ''), origPrice(i), r.minKey ? r.offers[r.minKey].p : '', r.coef ?? '', r.sale, r.sum, r.term, r.kind, r.src])];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Свод'); XLSX.writeFile(wb, 'Свод_16414_Geringhoff.xlsx');
   }
@@ -799,7 +802,7 @@ document.addEventListener('click', e => {
     if (id === 16414) openView('deal');
     else if (id === 16431) openView('deal2');
     else if (id === 16429) {
-      openModal(`<div class="modal-h"><h2>Сделка №16429 · Пакетная обработка (284 поз.)</h2><button class="x" data-close>×</button></div>
+      openModal(`<div class="modal-h"><h2>Заявка №16429 · Пакетная обработка (284 поз.)</h2><button class="x" data-close>×</button></div>
         <p class="lead">Размер пакета: 50 строк · контрагент: АО «АгроХолдинг Кубань»</p>
         <div class="tbl"><table><thead><tr><th>Пакет</th><th>Диапазон строк</th><th>Статус</th><th>Контроль полноты</th></tr></thead><tbody>
         <tr><td><b>Пакет 1</b></td><td>1–50</td><td>${pill('green', 'записан в БД')}</td><td>50 / 50 · порядок сохранён</td></tr>
@@ -809,7 +812,7 @@ document.addEventListener('click', e => {
         <tr><td><b>Пакет 5</b></td><td>201–250</td><td>${pill('blue', 'верификация…')} <span class="spin"></span></td><td>50 / 50 прочитано</td></tr>
         <tr><td><b>Пакет 6</b></td><td>251–284</td><td>${pill('grey', 'в очереди')}</td><td>ожидание (34 поз.)</td></tr></tbody></table></div>
         <div class="callout green" style="margin-top:12px"><span class="ic">✓</span><div class="small"><b>Сверка контрольной суммы:</b> исходный файл — 284 строки; сумма пакетов 50×5 + 34 = <b>284</b>. Завершённые пакеты 1–4 зафиксированы в PostgreSQL.</div></div>`);
-    } else toast(`Сделка №${id}: детальная карточка недоступна в тестовом контуре`);
+    } else toast(`Заявка №${id}: детальная карточка недоступна в тестовом контуре`);
     return;
   }
   if (d.tab) { S.hlRow = null; S.tab = d.tab; render(); return; }
@@ -832,7 +835,7 @@ document.addEventListener('click', e => {
   switch (d.act) {
     case 'start': start(); break;
     case 'mail': confirmMail(); break;
-    case 'reject': log('Администратор', 'Отправка запросов отклонена', 'Сделка №16414', 'u'); toast('Отправка отклонена'); render(); break;
+    case 'reject': log('Администратор', 'Отправка запросов отклонена', 'Заявка №16414', 'u'); toast('Отправка отклонена'); render(); break;
     case 'regen': S.mailSubj = defMailSubj; S.mailBody = null; S.mailEdited = false; S.mailEdit = false; later(900, () => { tick(1); log('Система', 'Черновики запросов пересобраны по шаблону', 'Команда оператора'); toast('Черновики пересобраны'); render(); }); toast('Пересборка черновиков…'); break;
     case 'mail-edit': S.mailEdit = true; S.mailOpen = true; render(); break;
     case 'mail-cancel': S.mailEdit = false; render(); break;
@@ -844,7 +847,7 @@ document.addEventListener('click', e => {
       log('Администратор', 'Изменён текст исходящего письма поставщикам', 'Ручная правка перед отправкой · №16414', 'u');
       toast('Текст письма сохранён', 'g'); render(); break;
     }
-    case 'mail-reset': S.mailSubj = defMailSubj; S.mailBody = null; S.mailEdited = false; S.mailOpen = true; log('Администратор', 'Восстановлен исходный шаблон письма', 'Сделка №16414', 'u'); render(); break;
+    case 'mail-reset': S.mailSubj = defMailSubj; S.mailBody = null; S.mailEdited = false; S.mailOpen = true; log('Администратор', 'Восстановлен исходный шаблон письма', 'Заявка №16414', 'u'); render(); break;
     case 'kp': confirmKP(); break;
     case 'letter': showOffer(D.offers.findIndex(o => o[d.s] != null), d.s); break;
     case 'gz-copy': navigator.clipboard?.writeText(maxReqText); toast('Текст запроса скопирован в буфер', 'g'); break;
@@ -878,11 +881,11 @@ document.addEventListener('click', e => {
       });
       if (!Object.keys(items).length) { toast('Укажите хотя бы одну цену (или нажмите «Распознать в таблицу»)', 'r'); break; }
       S.gerzev = { text: ($('#gz-raw')?.value || '').trim(), items };
-      log('Администратор', `Внесён ответ канала MAX (ИП Герцев И.Н.): цен ${Object.keys(items).length}/3 (досчитан НДС 22%)`, 'Ручной ввод · сделка №16414', 'u');
+      log('Администратор', `Внесён ответ канала MAX (ИП Герцев И.Н.): цен ${Object.keys(items).length}/3 (досчитан НДС 22%)`, 'Ручной ввод · заявка №16414', 'u');
       if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; }
       closeModal(); render(); toast('Ответ ИП Герцева сохранён и учтён в своде', 'g'); break;
     }
-    case 'gz-clear': S.gerzev = null; log('Администратор', 'Удалён ответ канала MAX (ИП Герцев И.Н.)', 'Сделка №16414', 'u'); closeModal(); render(); break;
+    case 'gz-clear': S.gerzev = null; log('Администратор', 'Удалён ответ канала MAX (ИП Герцев И.Н.)', 'Заявка №16414', 'u'); closeModal(); render(); break;
     case 'soon': toast('Раздел справочника доступен в рабочем контуре'); break;
     case 'xlsx-kp': download('kp'); break;
     case 'xlsx-svod': download('svod'); break;
@@ -905,7 +908,7 @@ document.addEventListener('click', e => {
     case 'recover': S.active = S.primary; S.failover = false; log('Шлюз LLM', `Основной провайдер восстановлен → ${model().name}`, 'Healthcheck'); render(); break;
     case 'crash':
       openModal(`<div class="modal-h"><h2>Рестарт воркера</h2><button class="x" data-close>×</button></div><div id="crash-out"><p><span class="spin"></span> Перезапуск процесса…</p></div>`);
-      setTimeout(() => { const o = $('#crash-out'); if (o) o.innerHTML = `<div class="callout green"><span class="ic">✓</span><div><b>Состояние восстановлено (14 с)</b><div class="small">Сделка №16414: шаг «${S.stage >= 0 ? D.steps[S.stage] : 'Новая'}». Повторных отправок SMTP: 0. Потерь очереди: 0.</div></div></div><button class="btn" data-close>Закрыть</button>`;
+      setTimeout(() => { const o = $('#crash-out'); if (o) o.innerHTML = `<div class="callout green"><span class="ic">✓</span><div><b>Состояние восстановлено (14 с)</b><div class="small">Заявка №16414: шаг «${S.stage >= 0 ? D.steps[S.stage] : 'Новая'}». Повторных отправок SMTP: 0. Потерь очереди: 0.</div></div></div><button class="btn" data-close>Закрыть</button>`;
         log('Система', `Рестарт воркера: состояние №16414 восстановлено с шага «${S.stage >= 0 ? D.steps[S.stage] : 'Новая'}», дублей SMTP: 0`, 'PostgreSQL transactional outbox'); render(); }, 1800); break;
   }
 });
@@ -923,9 +926,17 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.rcpt) { S.recipients[t.dataset.rcpt] = t.checked; return; }
-  if (t.id === 'role') { S.role = t.value; if (t.value === 'head') S.view = 'analytics'; render(); toast({ admin: 'Администратор: все действия', manager: 'Менеджер: только чтение статуса', head: 'Руководитель: показатели и журнал' }[t.value]); return; }
-  if (t.id === 'coef') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { S.coef = v; log('Администратор', `Изменил коэффициент аналогов на ${v}`, 'Свод сделки 16414', 'u'); if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; } render(); } return; }
-  if (t.id === 'rate') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { S.rate = v; log('Администратор', `Задал курс € ${v}`, 'Свод сделки 16414', 'u'); render(); } return; }
+  if (t.id === 'role') {
+    S.role = t.value;
+    const allowed = S.role === 'manager' ? ['queue', 'deal', 'deal2'] : S.role === 'admin' ? ['queue', 'deal', 'deal2', 'catalogs', 'suppliers', 'settings', 'models'] : hashViews;
+    if (t.value === 'head') S.view = 'analytics';
+    else if (!allowed.includes(S.view)) S.view = 'queue';
+    render();
+    toast({ admin: 'Администратор: рабочая панель снабжения', manager: 'Менеджер: чтение статуса заявок', head: 'Руководитель: показатели и журнал аудита' }[t.value]);
+    return;
+  }
+  if (t.id === 'coef') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { S.coef = v; log('Администратор', `Изменил коэффициент аналогов на ${v}`, 'Свод заявки №16414', 'u'); if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; } render(); } return; }
+  if (t.id === 'rate') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { S.rate = v; log('Администратор', `Задал курс € ${v}`, 'Свод заявки №16414', 'u'); render(); } return; }
   if (t.id === 'limit') { S.limit = +t.value || S.limit; render(); return; }
   if (t.dataset.deliv) { S.delivery[t.dataset.deliv] = parseFloat(String(t.value).replace(',', '.')) || 0; render(); return; }
 });
@@ -934,6 +945,7 @@ const hashViews = ['queue', 'deal', 'deal2', 'catalogs', 'suppliers', 'models', 
 function applyHash() {
   const h = location.hash.replace('#', '');
   if (h === 'arch' || h === 'modeltest') { location.replace('kp.html#' + h); return; }
+  if (h === 'analytics' || h === 'journal') S.role = 'head';
   if (hashViews.includes(h)) openView(h);
 }
 window.addEventListener('hashchange', applyHash);

@@ -20,9 +20,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: #fff; position: relative; z-index: 3; }
 .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mode-sw { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 2px; margin-left: 6px; }
-.mode-sw a { text-decoration: none; color: var(--ink2); font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 5px; }
-.mode-sw a:hover { color: var(--ink); }
-.mode-sw a.on { background: var(--blue); color: #fff; }
+.mode-sw a, .mode-sw button { text-decoration: none; color: var(--ink2); font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 5px; border: 0; background: transparent; cursor: pointer; }
+.mode-sw a:hover, .mode-sw button:hover { color: var(--ink); }
+.mode-sw a.on, .mode-sw button.on { background: var(--blue); color: #fff; }
 .logo { font-weight: 700; letter-spacing: .28em; color: var(--blue); font-size: 18px; }
 .brand-sub { color: var(--ink2); font-weight: 500; }
 .top-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -288,7 +288,7 @@ svg.arch { width: 100%; height: auto; display: block; font-family: Inter, 'Segoe
   .brand-sub { display: none; }
   .logo { font-size: 15px; letter-spacing: .16em; }
   .mode-sw { margin-left: 2px; }
-  .mode-sw a { padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+  .mode-sw a, .mode-sw button { padding: 4px 8px; font-size: 12px; white-space: nowrap; }
   #btn-menu .cnt { font-size: 11px; background: var(--y-l); color: var(--y); border: 1px solid var(--y-b); border-radius: 999px; padding: 0 5px; }
   #top-ctl { display: none; width: 100%; padding-top: 8px; border-top: 1px solid var(--line); gap: 8px; }
   body.ctl-open #top-ctl { display: flex; }
