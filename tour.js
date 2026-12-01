@@ -1,4 +1,4 @@
-/* Приветственный экран и управляемая авто-презентация сквозного цикла заявки №16414. */
+/* Приветственный экран и управляемая авто-презентация сквозного цикла заявок №16414 и №16431. */
 (() => {
 const A = window.APP;
 if (!A) return;
@@ -33,7 +33,7 @@ hud.innerHTML = `<div class="tour-prog"><i id="tour-bar" style="width:0%"></i></
   <div class="tour-body">
     <div class="tour-txt">
       <div class="tour-top">
-        <span class="tour-step" id="tour-step">Шаг 1 / 10</span>
+        <span class="tour-step" id="tour-step">Шаг 1 / 13</span>
         <span class="tour-gate" id="tour-gate" hidden>✋ Контроль человека</span>
         <span class="tour-title" id="tour-title"></span>
       </div>
@@ -102,7 +102,7 @@ function waitUntil(pred, id) {
   });
 }
 
-async function pointTo(selector, id, holdMs = 700) {
+async function pointTo(selector, id, holdMs = 680) {
   checkRun(id);
   const el = $(selector);
   if (!el) return null;
@@ -113,13 +113,20 @@ async function pointTo(selector, id, holdMs = 700) {
   el.classList.add('tour-hl');
   const r = el.getBoundingClientRect();
   cur.hidden = false;
-  cur.style.left = Math.round(r.left + Math.min(r.width * 0.52, 90)) + 'px';
+  cur.style.left = Math.round(r.left + Math.min(Math.max(r.width * 0.5, 10), 96)) + 'px';
   cur.style.top = Math.round(r.top + r.height * 0.55) + 'px';
   await sleep(holdMs, id);
   cur.classList.remove('clk');
   void cur.offsetWidth;
   cur.classList.add('clk');
-  await sleep(240, id);
+  await sleep(230, id);
+  return el;
+}
+
+async function clickEl(selector, id, holdMs = 680) {
+  const el = await pointTo(selector, id, holdMs);
+  if (el) el.click();
+  clearHl();
   return el;
 }
 
@@ -145,7 +152,7 @@ function stopTour(silent = false) {
   cur.hidden = true;
   hud.hidden = true;
   document.body.classList.remove('tour-on');
-  if (A.S) { A.S.tourHold = false; A.S.speed = 1; A.render(); }
+  if (A.S) { A.S.tourHold = false; A.S.tourManualNav = false; A.S.speed = 1; A.render(); }
   if (!silent) A.toast('Включён режим ручного управления');
 }
 
@@ -161,181 +168,150 @@ async function startTour() {
   internalReset = true;
   A.resetAll();
   internalReset = false;
+  A.S.tourManualNav = true;
   A.S.speed = 3;
   A.render();
 
   const TOTAL = 13;
   try {
-    /* 1. Очередь заявок */
+    /* 1. Очередь заявок → клик по строке 16414 */
     setHud(1, TOTAL, 'Поступление заявки из Битрикс24', 'В очереди отдела снабжения — новая заявка №16414 от ООО «Агро-Юг» (Excel-файл, 8 позиций Geringhoff). Открываем карточку.');
-    await sleep(1400, id);
-    await pointTo('tr[data-open="16414"]', id, 850);
-    A.openView('deal');
+    await sleep(1200, id);
+    await clickEl('tr[data-open="16414"]', id, 850);
     A.S.tourHold = true;
     A.render();
 
-    /* 2. Исходные данные и чтение вложения */
-    setHud(2, TOTAL, 'Чтение исходного файла и разбор строк', 'Проверяем комментарий менеджера и исходный Excel-файл клиента, после чего агент разбирает строки и сверяет артикулы.');
-    await sleep(900, id);
-    await pointTo('[data-act="rawfile"]', id, 750);
-    $('[data-act="rawfile"]')?.click();
-    await sleep(2100, id);
-    A.closeModal();
-    clearHl();
+    /* 2. Исходные данные → просмотр заявка.xlsx → закрытие × → клик на вкладку «Позиции» */
+    setHud(2, TOTAL, 'Чтение исходного файла и разбор строк', 'Открываем исходный Excel-файл клиента, закрываем превью и переходим во вкладку «Позиции» для разбора и сверки артикулов.');
+    await sleep(700, id);
+    await clickEl('[data-act="rawfile"]', id, 750);
+    await sleep(1900, id);
+    await clickEl('#modal [data-close]', id, 620);
+    await sleep(350, id);
+    await clickEl('button[data-tab="pos"]', id, 700);
     A.S.tourHold = false;
     await waitUntil(() => A.S.stage >= 3, id);
     A.S.tourHold = true;
-    A.S.tab = 'pos';
-    A.render();
 
-    /* 3. Провал в PDF-каталог и схему узла */
-    setHud(3, TOTAL, 'Верификация по 22 PDF-каталогам и схема узла', 'Все 8 артикулов найдены, а у втулки 501059 выявлен признак сборки Pos. 9–14. Открываем первоисточник — страницу каталога Rota Disc 2008.');
-    await sleep(1100, id);
-    await pointTo('button[data-cat="0"][data-mode="table"]', id, 850);
-    A.showCatalog(0, 'table');
-    await sleep(2500, id);
-    await pointTo('#modal button[data-cat="0"][data-mode="diagram"]', id, 800);
-    A.showCatalog(0, 'diagram');
-    await sleep(2400, id);
-    A.closeModal();
-    clearHl();
+    /* 3. Провал в PDF-каталог → переключение на «Схема узла» → закрытие × */
+    setHud(3, TOTAL, 'Верификация по 22 PDF-каталогам и схема узла', 'Все 8 артикулов найдены, а у втулки 501059 выявлен признак сборки Pos. 9–14. Открываем страницу каталога Rota Disc 2008 и схему узла.');
+    await sleep(900, id);
+    await clickEl('button[data-cat="0"][data-mode="table"]', id, 800);
+    await sleep(2300, id);
+    await clickEl('#modal button[data-cat="0"][data-mode="diagram"]', id, 750);
+    await sleep(2200, id);
+    await clickEl('#modal [data-close]', id, 620);
 
-    /* 4. Пять источников и ручной ввод из MAX */
-    setHud(4, TOTAL, 'Опрос 5 каналов снабжения и ответ из MAX', 'Агент проверил склад 1С, цеха и реестр поставщиков. Вносим текстовый ответ из чата мессенджера MAX — цены и НДС 22% распознаются в таблицу.');
-    A.S.tab = 'src';
+    /* 4. Клик на «Источники (5)» → раскрытие MAX → ввод ответа из чата */
+    setHud(4, TOTAL, 'Опрос 5 каналов снабжения и ответ из MAX', 'Переходим во вкладку «Источники (5)». Раскрываем канал мессенджера MAX и распознаём свободный текст ответа поставщика в таблицу с НДС 22%.');
+    await sleep(350, id);
+    await clickEl('button[data-tab="src"]', id, 700);
     A.S.tourHold = false;
-    A.render();
     await waitUntil(() => A.S.waiting === 'mail', id);
-    A.S.tab = 'src';
-    A.S.maxOpen = true;
-    A.render();
-    await sleep(800, id);
-    await pointTo('[data-act="gerzev"]', id, 750);
-    A.openGerzevModal();
-    await sleep(600, id);
-    await pointTo('[data-act="gz-sample"]', id, 650);
-    $('[data-act="gz-sample"]')?.click();
-    await sleep(1000, id);
-    await pointTo('[data-act="gz-parse"]', id, 650);
-    $('[data-act="gz-parse"]')?.click();
-    await sleep(1300, id);
-    await pointTo('[data-act="gz-save"]', id, 700);
-    $('[data-act="gz-save"]')?.click();
-    clearHl();
+    await sleep(500, id);
+    if (!$('#max-tpl')?.open) await clickEl('#max-tpl > summary', id, 650);
+    await sleep(350, id);
+    await clickEl('[data-act="gerzev"]', id, 700);
+    await sleep(450, id);
+    await clickEl('[data-act="gz-sample"]', id, 650);
+    await sleep(950, id);
+    await clickEl('[data-act="gz-parse"]', id, 650);
+    await sleep(1250, id);
+    await clickEl('[data-act="gz-save"]', id, 700);
 
-    /* 5. Ручная правка email перед рассылкой */
-    setHud(5, TOTAL, 'Редактирование черновика письма поставщикам', 'Перед отправкой снабженец раскрывает шаблон запроса и дописывает уточнение по комплектности спорной втулки 501059.', true);
-    A.S.tab = 'mail';
-    A.S.mailOpen = true;
-    A.render();
-    await sleep(900, id);
-    await pointTo('[data-act="mail-edit"]', id, 800);
-    $('[data-act="mail-edit"]')?.click();
+    /* 5. Клик на «Запросы SMTP» → раскрытие шаблона → правка email → сохранение */
+    setHud(5, TOTAL, 'Редактирование черновика письма поставщикам', 'Переходим в «Запросы SMTP», раскрываем шаблон письма и дописываем уточнение по комплектности спорной втулки 501059.', true);
     await sleep(400, id);
+    await clickEl('button[data-tab="mail"]', id, 700);
+    await sleep(450, id);
+    if (!$('#mail-tpl')?.open) await clickEl('#mail-tpl > summary', id, 650);
+    await sleep(400, id);
+    await clickEl('[data-act="mail-edit"]', id, 750);
+    await sleep(350, id);
+    await pointTo('#mail-body', id, 450);
     await typeInto('#mail-body', '\n\nПримечание снабжения: по поз. 501059 просим уточнить комплектность (втулка отдельно или ремкомплект Pos. 9–14).', id, 22);
-    await sleep(900, id);
-    await pointTo('[data-act="mail-save"]', id, 750);
-    $('[data-act="mail-save"]')?.click();
     clearHl();
+    await sleep(750, id);
+    await clickEl('[data-act="mail-save"]', id, 700);
 
-    /* 6. Подтверждение рассылки и приём ответов */
-    setHud(6, TOTAL, 'Подтверждение получателей и сбор ответов SMTP', 'Без человека ни одно письмо не уходит наружу. Подтверждаем список поставщиков и принимаем входящие коммерческие ответы.', true);
-    $('#main').scrollTop = 0;
-    await sleep(800, id);
-    await pointTo('[data-act="mail"]', id, 850);
-    A.confirmMail();
-    await sleep(1600, id);
-    await pointTo('#m-send', id, 800);
-    $('#m-send')?.click();
-    clearHl();
-    cur.hidden = true;
+    /* 6. Подтверждение списка получателей → отправка → приём ответов */
+    setHud(6, TOTAL, 'Подтверждение получателей и сбор ответов SMTP', 'Без человека ни одно письмо не уходит наружу. Подтверждаем список получателей и отслеживаем поступление ответов поставщиков.', true);
+    await sleep(600, id);
+    await clickEl('[data-act="mail"]', id, 800);
+    await sleep(1400, id);
+    await clickEl('#m-send', id, 750);
     await waitUntil(() => A.S.stage >= 7, id);
     A.S.tourHold = true;
-    A.S.tab = 'svod';
-    A.render();
 
-    /* 7. Свод предложений и карточка письма */
-    setHud(7, TOTAL, 'Свод цен поставщиков, аналогов и оригинала', 'Все цены приведены к единой базе с НДС 22%, учтён ответ из MAX, раздельно показаны б/у и цех восстановления. Откроем исходное письмо поставщика.');
-    await sleep(1800, id);
-    await pointTo('td[data-offer="1"][data-key="Армада"]', id, 850);
-    A.showOffer(1, 'Армада');
-    await sleep(2500, id);
-    A.closeModal();
-    clearHl();
+    /* 7. Клик на вкладку «Свод» → карточка письма поставщика → закрытие × */
+    setHud(7, TOTAL, 'Свод цен поставщиков, аналогов и оригинала', 'Открываем «Свод»: цены приведены к базе с НДС 22%, учтён ответ из MAX, раздельно показаны б/у и цех восстановления. Проверим письмо поставщика.');
+    await sleep(500, id);
+    await clickEl('button[data-tab="svod"]', id, 750);
+    await sleep(1600, id);
+    await clickEl('td[data-offer="1"][data-key="Армада"]', id, 800);
+    await sleep(2300, id);
+    await clickEl('#modal [data-close]', id, 620);
 
-    /* 8. Автопроверка и ручное закрытие предупреждений */
-    setHud(8, TOTAL, 'Ручная верификация всех предупреждений', 'Критических ошибок нет, но 3 некритичных замечания требуют внимания снабженца: проверяем узел Pos. 9–14, текстовые цены и резерв склада 1С.', true);
+    /* 8. Клик на вкладку «Проверка» → ручная верификация всех 3 предупреждений */
+    setHud(8, TOTAL, 'Ручная верификация всех предупреждений', 'Переходим во вкладку «Проверка» и вручную проверяем каждое из 3 замечаний: сборку Pos. 9–14 в каталоге, текстовые цены и резерв склада 1С.', true);
+    await sleep(400, id);
+    await clickEl('button[data-tab="check"]', id, 750);
     A.S.tourHold = false;
     await waitUntil(() => A.S.waiting === 'kp', id);
-    await sleep(700, id);
-    for (const [chkIdx, waitModal] of [[2, 2200], [3, 1900], [5, 1700]]) {
-      await pointTo(`button[data-chk="${chkIdx}"]`, id, 650);
-      A.showCheck(chkIdx);
+    await sleep(650, id);
+    for (const [chkIdx, waitModal] of [[2, 2100], [3, 1800], [5, 1600]]) {
+      await clickEl(`button[data-chk="${chkIdx}"]`, id, 650);
       await sleep(waitModal, id);
-      await pointTo(`button[data-ack="${chkIdx}"]`, id, 650);
-      $(`button[data-ack="${chkIdx}"]`)?.click();
-      await sleep(450, id);
+      await clickEl(`button[data-ack="${chkIdx}"]`, id, 650);
+      await sleep(400, id);
     }
-    clearHl();
-    await sleep(900, id);
+    await sleep(750, id);
 
-    /* 9. Утверждение и выгрузка КП */
-    setHud(9, TOTAL, 'Финальное утверждение КП и выгрузка в Битрикс24', 'Все 3 предупреждения проверены вручную. Сотрудник утверждает итоговое коммерческое предложение — файлы КП и свода уходят в Битрикс24.', true);
-    A.S.tab = 'kp';
-    A.render();
-    await sleep(1500, id);
-    await pointTo('[data-act="kp"]', id, 900);
-    A.confirmKP();
-    clearHl();
-    await sleep(2000, id);
+    /* 9. Клик на вкладку «КП» → утверждение и выгрузка КП */
+    setHud(9, TOTAL, 'Финальное утверждение КП и выгрузка в Битрикс24', 'Открываем вкладку «КП» и утверждаем коммерческое предложение — готовые файлы КП и свода автоматически выгружаются в Битрикс24.', true);
+    await clickEl('button[data-tab="kp"]', id, 750);
+    await sleep(1300, id);
+    await clickEl('[data-act="kp"]', id, 850);
+    await sleep(1900, id);
 
-    /* 10. Заявка №16431: рукописное фото и маскирование ПД (152-ФЗ) */
-    setHud(10, TOTAL, 'Заявка №16431: рукописное фото и скрытие ПД (152-ФЗ)', 'Переходим ко второй заявке — фото тетрадного листа с телефоном и подписью. Локальный шлюз автоматически маскирует персональные данные перед отправкой в OCR.');
-    if (window.innerWidth > 900 && $('a[data-view="deal2"]')) {
-      await pointTo('a[data-view="deal2"]', id, 800);
-    }
-    A.openView('deal2');
+    /* 10. Клик в меню по «Заявка №16431» → показ маски ПД и оригинала */
+    setHud(10, TOTAL, 'Заявка №16431: рукописное фото и скрытие ПД (152-ФЗ)', 'Кликаем в меню по второй заявке — фото листа с телефоном и подписью. Локальный шлюз маскирует ПД перед отправкой кадра в OCR.');
+    if (window.innerWidth <= 900) await clickEl('#btn-menu', id, 600);
+    await clickEl('a[data-view="deal2"]', id, 800);
     await waitUntil(() => A.S.d2 && A.S.d2.stage >= 1, id);
     A.S.tourHold = true;
     A.render();
-    await sleep(1300, id);
-    await pointTo('button[data-x2="d2mask"][data-v="1"]', id, 750);
-    $('button[data-x2="d2mask"][data-v="1"]')?.click();
-    await sleep(1800, id);
-    await pointTo('button[data-x2="d2mask"][data-v="0"]', id, 750);
-    $('button[data-x2="d2mask"][data-v="0"]')?.click();
-    clearHl();
     await sleep(1100, id);
+    await clickEl('button[data-x2="d2mask"][data-v="1"]', id, 720);
+    await sleep(1700, id);
+    await clickEl('button[data-x2="d2mask"][data-v="0"]', id, 720);
+    await sleep(1000, id);
 
-    /* 11. Неразборчивая строка (OCR 41%) и подбор кандидатов по каталогу */
-    setHud(11, TOTAL, 'Неразборчивый почерк (OCR 41%) — запрет догадок ИИ', 'В строке 3 последняя цифра исправлена ручкой (02510?, OCR 41% < порога 85%). Агент не гадает: отсеивает 025103 по размеру и отбирает 2 кандидата по каталогу.');
+    /* 11. Неразборчивый почерк (OCR 41%) → клик в каталог кандидата → закрытие × */
+    setHud(11, TOTAL, 'Неразборчивый почерк (OCR 41%) — запрет догадок ИИ', 'В строке 3 цифра исправлена ручкой (02510?, OCR 41% < 85%). Агент не гадает: проверяем по каталогу кандидата 025104 из узла 51/045.');
     A.S.tourHold = false;
     await waitUntil(() => A.S.d2 && A.S.d2.stage >= 3 && A.S.d2.checked >= 4, id);
-    await sleep(1200, id);
-    const candCatBtn = $('.thread tbody tr:nth-child(2) button[data-xcat]');
-    if (candCatBtn) {
-      await pointTo('.thread tbody tr:nth-child(2) button[data-xcat]', id, 750);
-      candCatBtn.click();
-      await sleep(2200, id);
-      A.closeModal();
-      clearHl();
+    await sleep(1000, id);
+    if ($('.thread tbody tr:nth-child(2) button[data-xcat]')) {
+      await clickEl('.thread tbody tr:nth-child(2) button[data-xcat]', id, 750);
+      await sleep(2100, id);
+      await clickEl('#modal [data-close]', id, 620);
     }
 
     /* 12. Ответ менеджера ОП и завершение разбора 5/5 */
-    setHud(12, TOTAL, 'Подтверждение артикула менеджером ОП в Битрикс24', 'Менеджер уточняет у клиента исполнение уплотнения подшипника и выбирает 025104 (2RS) — все 5 из 5 позиций заявки верифицированы.', true);
-    await sleep(900, id);
-    await pointTo('button[data-x2="d2ans"][data-v="025104"]', id, 850);
-    $('button[data-x2="d2ans"][data-v="025104"]')?.click();
-    clearHl();
+    setHud(12, TOTAL, 'Подтверждение артикула менеджером ОП в Битрикс24', 'Менеджер уточняет у механика: он перебирает узел 51/045 и черкнул 5 поверх 4 — подтверждаем пылезащищённый 025104 (2RS). Все 5/5 строк закрыты.', true);
+    await sleep(800, id);
+    await clickEl('button[data-x2="d2ans"][data-v="025104"]', id, 850);
     cur.hidden = true;
     await waitUntil(() => A.S.d2 && A.S.d2.stage >= 5, id);
-    await sleep(2200, id);
+    await sleep(2400, id);
 
     /* 13. Переход в ручной режим */
     active = false;
     finished = true;
-    A.S.speed = 1;
+    A.S.tourManualNav = false;
     A.S.tourHold = false;
+    A.S.speed = 1;
     A.render();
     setHud(13, TOTAL, 'Презентация завершена — стенд в ручном режиме', 'Оба сценария пройдены (№16414 до КП и №16431 с фото). Теперь стенд полностью в вашем управлении: изучайте свод, меняйте коэффициенты или переключайте роли.');
     $('#tour-ctl').innerHTML = `<button class="tour-btn" id="tour-replay">↻ Повторить</button><button class="tour-btn pri" id="tour-done">Понятно, работать вручную ✓</button>`;

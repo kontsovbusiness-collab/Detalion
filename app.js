@@ -26,7 +26,7 @@ const fresh = () => ({
   lowTierOn: false, lowTierMax: 100, lowTierCoef: 3.0, customRules: [],
   rate: D.eurRate,
   rates: { EUR: { cbr: D.eurRate, markup: 0 }, USD: { cbr: 81.4, markup: 0 }, CNY: { cbr: 11.32, markup: 1 } },
-  tourHold: false,
+  tourHold: false, tourManualNav: false,
   delivery: { 'Крамп': 0, 'Ойл': 0, 'Армада': 0 },
   checks: 0,            // сколько правил проверки пройдено
   kpVersion: 0, kpDone: false,
@@ -144,7 +144,7 @@ function start() {
   S.stage = 0; S.view = 'deal'; S.tab = 'zayavka';
   log('Система', 'Б24: сделка №16414 принята в обработку (стадия → «В работе у снабжения»)', 'Опрос Б24 REST · интервал 60 с');
   render();
-  later(1500, () => { tick(1); S.stage = 1; S.tab = 'pos';
+  later(1500, () => { tick(1); S.stage = 1; if (!S.tourManualNav) S.tab = 'pos';
     log('Парсер', 'Вложение заявка.xlsx прочитано: лист «Заявка», строк: 8', 'Сделка №16414 · вложение #1'); render(); parseNext(); });
 }
 function parseNext() {
@@ -160,7 +160,7 @@ function checkNext() {
     S.checked++; spend(2.4, 1400); render(); later(550, checkNext);
   } else {
     tick(4); log('Каталог', 'Верифицировано 8/8 артикулов (узлы 51/045, 51/061). По 501059 отмечено примечание «Pos. 9–14»', 'Прайс Geringhoff 2026 · Rota Disc 2008, стр. 53, 55');
-    S.stage = 3; S.tab = 'src'; render(); later(700, srcNext);
+    S.stage = 3; if (!S.tourManualNav) S.tab = 'src'; render(); later(700, srcNext);
   }
 }
 function srcNext() {
@@ -168,7 +168,7 @@ function srcNext() {
   else {
     tick(5); log('Источники', 'Опрос 5 каналов: 1С — 0; восст. — нет данных (6 поз.); произв. — 501251, 501060; MAX (Герцев) — черновик; внешние — 5 пост.', '1С 27.10 07:00 · прайс цеха · номенклатура производства · реестр поставщиков');
     tick(6); log('Почта', 'Сформировано 5 черновиков запросов. Ожидается подтверждение отправки', 'Реестр поставщиков · бренд Geringhoff');
-    S.stage = 4; S.waiting = 'mail'; S.tab = 'mail';
+    S.stage = 4; S.waiting = 'mail'; if (!S.tourManualNav) S.tab = 'mail';
     D.suppliers.forEach(s => S.letters[s.key] = 'draft');
     render(); toast('Требуется подтверждение рассылки (№16414)');
   }
@@ -215,13 +215,13 @@ function maybeSvod(list) {
   if (S.stage !== 6) return;
   if (!list.every(s => ['answered', 'silent'].includes(S.letters[s.key]))) return;
   later(800, () => {
-    tick(2); S.stage = 7; S.tab = 'svod';
+    tick(2); S.stage = 7; if (!S.tourManualNav) S.tab = 'svod';
     log('Расчёт', 'Сформирован свод (шаблон Свод_Geringhoff.xlsx). Защищённый диапазон G2:L3 без изменений', 'Контроль SHA-256 защищённых ячеек');
     render(); later(1200, runChecks);
   });
 }
 function runChecks() {
-  S.stage = 8; S.checks = 0; S.tab = 'check'; render();
+  S.stage = 8; S.checks = 0; if (!S.tourManualNav) S.tab = 'check'; render();
   const step = () => { const tot = checkList().length; if (S.checks < tot) { S.checks++; render(); later(350, step); } else {
     tick(2); const cl = checkList(), bad = cl.some(c => c.ok === 'err'), warns = cl.filter(c => c.ok === 'warn').length;
     log('Валидатор', bad ? 'Выпуск КП заблокирован: критическая ошибка' : `Проверка пройдена (ошибок: 0, предупреждений: ${warns}). Ожидается утверждение КП`, 'Правила валидации + резервная LLM');

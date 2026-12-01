@@ -138,7 +138,7 @@ function vDeal2() {
         <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Артикул</th><th>Спецификация</th><th>Каталог</th><th>Статус отбора</th></tr></thead><tbody>
         ${CAND.map(c => `<tr class="${c.fit ? '' : 'muted'}"><td class="mono">${c.art}</td><td>${c.spec}</td><td class="small">узел ${c.cat.node}, поз. ${c.cat.posn} ${catBtn(c.cat, c.art)}</td><td class="small">${c.fit ? pill('blue', 'кандидат') : pill('grey', 'отклонён')} ${c.why}</td></tr>`).join('')}
         </tbody></table></div></div>
-        ${d.answer ? `<div class="msg me"><div class="who">Менеджер ОП Петрова Е. · Б24</div>Подтверждаю ${d.answer} (${d.answer === '025104' ? '2RS-C3' : 'Z-C3'}).</div>` :
+        ${d.answer ? `<div class="msg me"><div class="who">Менеджер ОП Петрова Е. · Б24</div>${d.answer === '025104' ? 'Уточнила у механика: он перебирает узел 51/045 и ошибочно черкнул 5 поверх 4 — подтверждаю пылезащищённый <b>025104 (3203 2RS-C3)</b>.' : `Подтверждаю <b>${d.answer} (3203 Z-C3)</b>.`}</div>` :
         `<div class="btn-row" style="margin-top:10px"><span class="small muted">Ответ ОП:</span><button class="btn sm pri" data-x2="d2ans" data-v="025104">025104 (2RS)</button><button class="btn sm" data-x2="d2ans" data-v="025105">025105 (Z)</button><button class="btn sm" data-x2="d2ans" data-v="">Отложить</button></div>`}
       </div></div>`;
   }
