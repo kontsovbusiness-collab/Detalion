@@ -33,7 +33,7 @@ const fresh = () => ({
   log: [], clock: new Date(2026, 9, 27, 10, 42),
   stopped: false, paused: false,
   primary: 'ygpt', reserve: 'qwen', active: 'ygpt', failover: false,
-  spend: 0, limit: 15000, tokens: 0,
+  spend: 0, limit: 5000, tokens: 0,
   role: 'admin', speed: 1,
   geq: null, ackChecks: {},
   mailSubj: defMailSubj, mailBody: null, mailEdit: false, mailEdited: false, mailOpen: false,
@@ -149,7 +149,7 @@ function start() {
 }
 function parseNext() {
   if (S.shown < D.positions.length) {
-    later(450, () => { S.shown++; spend(1.6, 900); render(); parseNext(); });
+    later(450, () => { S.shown++; spend(0.35, 350); render(); parseNext(); });
   } else {
     tick(1); log('Парсер', `Разбор завершён: 8/8 строк. Срочность: обычная. Дедлайн: 29.10.2026 17:00`, 'Сверка количества строк · правило дедлайна по умолчанию 17:00');
     S.stage = 2; render(); later(600, checkNext);
@@ -157,7 +157,7 @@ function parseNext() {
 }
 function checkNext() {
   if (S.checked < D.positions.length) {
-    S.checked++; spend(2.4, 1400); render(); later(550, checkNext);
+    S.checked++; render(); later(550, checkNext);
   } else {
     tick(4); log('Каталог', 'Верифицировано 8/8 артикулов (узлы 51/045, 51/061). По 501059 отмечено примечание «Pos. 9–14»', 'Прайс Geringhoff 2026 · Rota Disc 2008, стр. 53, 55');
     S.stage = 3; if (!S.tourManualNav) S.tab = 'src'; render(); later(700, srcNext);
@@ -203,7 +203,7 @@ function awaitAnswers(list) {
       later(8600, () => { if (S.letters[s.key] !== 'answered') { S.letters[s.key] = 'silent'; log('Почта', `${s.key}: истёк срок ожидания → статус «Нет ответа»`, 'Регламент п. 5'); render(); maybeSvod(list); } });
     } else {
       later(s.delay, () => {
-        S.letters[s.key] = 'answered'; S.answers[s.key] = true; tick(47); spend(3.1, 2100);
+        S.letters[s.key] = 'answered'; S.answers[s.key] = true; tick(47); spend(0.85, 850);
         const extra = s.key === 'Армада' ? ' · начислен НДС 22%' : s.key === 'Ойл' ? ' · 2 знач. приведены из текста' : '';
         log('Парсер', `Входящий ответ ← ${s.key}: цен ${D.offers.filter(o => o[s.key] != null).length}/8${extra}`, `IMAP Re: Запрос КП №2610-04 · ${model().name}`);
         render(); maybeSvod(list);
@@ -757,7 +757,7 @@ function vAnalytics() {
     <div class="kpi"><div class="v">38 мин</div><div class="l">медиана цикла до свода</div></div>
     <div class="kpi"><div class="v">97,6%</div><div class="l">позиций без ручной правки</div></div>
     <div class="kpi"><div class="v">0</div><div class="l">дублей SMTP · потерь задач</div></div>
-    <div class="kpi"><div class="v">142 ₽</div><div class="l">расход API на заявку</div></div></div>
+    <div class="kpi"><div class="v">~9 ₽</div><div class="l">расход API на заявку (тест)</div></div></div>
   <div class="grid2"><div class="box"><div class="box-h"><h2>Причины ручных остановок</h2></div><div class="tbl"><table><tbody>
     <tr><td>Ожидание подтверждения рассылки</td><td class="num">14</td></tr><tr><td>Низкая уверенность OCR — запрос менеджеру</td><td class="num">6</td></tr>
     <tr><td>Признак узла в сборе</td><td class="num">3</td></tr><tr><td>Блокировка: продажа &lt; закупки</td><td class="num">2</td></tr><tr><td>Таймаут ответа поставщиков</td><td class="num">2</td></tr></tbody></table></div></div>

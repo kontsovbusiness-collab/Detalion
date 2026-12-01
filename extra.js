@@ -27,10 +27,10 @@ const CAND = [
 /* ---------- Данные: тест моделей (иллюстративные цифры) ---------- */
 const MT_SET = [['XLSX', 8], ['PDF с текстом', 4], ['Скан / фото', 4], ['Рукопись', 2], ['300 строк, частями', 1], ['Смешанная', 1]];
 const MT = [
-  { id: 'ygpt', rows: 97.8, arts: 96.1, falseOk: 0, manual: 6.5, asks: 4, sec: 41, rub: 128, by: [100, 99.1, 95.2, 88.0, 98.7, 96.0] },
-  { id: 'alice', rows: 96.4, arts: 94.8, falseOk: 0, manual: 8.0, asks: 5, sec: 33, rub: 96, by: [100, 98.4, 92.6, 84.0, 97.3, 95.0] },
-  { id: 'qwen', rows: 98.3, arts: 96.9, falseOk: 1, manual: 5.9, asks: 3, sec: 58, rub: 142, by: [100, 99.4, 96.1, 90.0, 99.0, 97.0] },
-  { id: 'kimi', rows: 97.1, arts: 95.5, falseOk: 0, manual: 7.2, asks: 4, sec: 64, rub: 151, by: [100, 98.9, 94.0, 86.0, 98.0, 96.0] },
+  { id: 'ygpt', rows: 97.8, arts: 96.1, falseOk: 0, manual: 6.5, asks: 4, sec: 41, rub: 9.8, by: [100, 99.1, 95.2, 88.0, 98.7, 96.0] },
+  { id: 'alice', rows: 96.4, arts: 94.8, falseOk: 0, manual: 8.0, asks: 5, sec: 33, rub: 6.4, by: [100, 98.4, 92.6, 84.0, 97.3, 95.0] },
+  { id: 'qwen', rows: 98.3, arts: 96.9, falseOk: 1, manual: 5.9, asks: 3, sec: 58, rub: 11.5, by: [100, 99.4, 96.1, 90.0, 99.0, 97.0] },
+  { id: 'kimi', rows: 97.1, arts: 95.5, falseOk: 0, manual: 7.2, asks: 4, sec: 64, rub: 12.8, by: [100, 98.9, 94.0, 86.0, 98.0, 96.0] },
 ];
 const MT_TOTAL = 20 * MT.length;
 
@@ -176,7 +176,7 @@ function vModelTest(embed = false) {
   }).join('');
   const best = (key, low) => { const v = MT.map(r => r[key]); return low ? Math.min(...v) : Math.max(...v); };
   const cell = (r, key, suf, low) => `<td class="num ${r[key] === best(key, low) ? 'bestc' : ''}">${String(r[key]).replace('.', ',')}${suf}</td>`;
-  const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол</h2>${pill('grey', 'демо-выборка')}</div>
+  const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол (макет отчёта)</h2>${pill('grey', 'иллюстративные цифры · замер на ваших данных на Этапе 0')}</div>
     <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Латентность</th><th class="num">₽ / заявка</th><th>ЦОД</th><th class="noprint"></th></tr></thead><tbody>
     ${MT.map(r => `<tr class="${r.falseOk ? 'low' : ''}"><td><b>${name(r.id).name}</b>${r.id === S().primary ? ' ' + pill('blue', 'основная') : r.id === S().reserve ? ' ' + pill('grey', 'резерв') : ''}</td>
       ${cell(r, 'rows', '%')}${cell(r, 'arts', '%')}<td class="num">${r.falseOk ? `<b style="color:var(--r)">${r.falseOk}</b>` : '0'}</td>${cell(r, 'manual', '%', true)}<td class="num">${r.asks}</td>${cell(r, 'sec', ' с', true)}${cell(r, 'rub', ' ₽', true)}
