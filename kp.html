@@ -6,7 +6,7 @@
 <title>КП и технический ответ · ООО «Деталион»</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 <style>
   .doc-bar { border-bottom: 1px solid var(--line); background: var(--panel); padding: 8px 24px; flex-shrink: 0; }
   .doc-nav { max-width: 1040px; margin: 0 auto; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -186,7 +186,7 @@
     <div class="qa"><div class="qa-h"><span class="qa-id">3.2</span><span class="qa-q">Идемпотентность рассылок и восстановление очереди после сбоя</span></div>
       <p class="qa-a">Состояние шагов заявки и журнал отправленных писем фиксируются в транзакционной БД PostgreSQL. Каждому письму присваивается уникальный ключ (сделка + поставщик + ревизия): после перезапуска воркер продолжает с последнего незавершённого шага, а повторная отправка ушедшего письма блокируется базой данных.</p></div>
     <div class="qa"><div class="qa-h"><span class="qa-id">3.3</span><span class="qa-q">Гарантия From / BCC snab@detali-on.ru, «Отправленные» и ручной гейт</span><a class="link small noprint" href="index.html#deal">Письма в стенде →</a></div>
-      <p class="qa-a">Модель ИИ не имеет доступа к почте и готовит только черновик. Отправку выполняет почтовый сервис строго после отметки подтверждения оператором в панели. Адреса <code>From: snab@detali-on.ru</code> и <code>BCC: snab@detali-on.ru</code> зашиты в конфигурации сервера, отправленное письмо сохраняется в папку «Отправленные» по IMAP.</p></div>
+      <p class="qa-a">Модель ИИ не имеет доступа к почте и готовит только черновик. Отправку выполняет почтовый сервис строго после отметки подтверждения оператором в панели. Адреса <code>From: snab@detali-on.ru</code> и <code>BCC: snab@detali-on.ru</code> зашиты в конфигурации сервера, отправленное письмо сохраняется в папку «Отправленные».</p></div>
     <div class="qa"><div class="qa-h"><span class="qa-id">3.4</span><span class="qa-q">Пять источников и раздельное хранение статуса проверки и наличия</span></div>
       <p class="qa-a">По каждой позиции и каждому источнику в БД отдельно хранятся: 1) кто проверил (автоматически / сотрудник / не проверено); 2) статус наличия по регламенту (в наличии подтверждено / по файлу остатков, не подтверждено / под заказ / нет ответа / нет данных), время среза и ссылка на файл или письмо.</p></div>
     <div class="qa"><div class="qa-h"><span class="qa-id">3.5</span><span class="qa-q">Канал MAX для ИП Герцева без автоотправки в пилоте</span><a class="link small noprint" href="index.html#deal">Проверить в заявке №16414 →</a></div>
@@ -236,7 +236,7 @@
   </section>
 </div>
 </main>
-<script src="data.js?v=18"></script>
-<script src="extra.js?v=18"></script>
+<script src="data.js?v=19"></script>
+<script src="extra.js?v=19"></script>
 </body>
 </html>
