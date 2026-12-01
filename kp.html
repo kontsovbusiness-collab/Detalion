@@ -6,7 +6,7 @@
 <title>КП и технический ответ · ООО «Деталион»</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=22">
 <style>
   .doc-bar { border-bottom: 1px solid var(--line); background: var(--panel); padding: 8px 24px; flex-shrink: 0; }
   .doc-nav { max-width: 1040px; margin: 0 auto; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -157,7 +157,7 @@
       <p class="qa-a">1) <b>Cloud.ru Evolution Foundation Models</b> (договор с юрлицом, оплата с р/с с НДС): <code>Qwen3-235B</code>, <code>Kimi K2</code>, <code>DeepSeek-V3</code>.<br>2) <b>Yandex Cloud / AI Studio</b>: <code>YandexGPT Pro 5.1</code>, <code>Yandex Vision OCR</code>.<br>3) <b>Открытые модели семейства Qwen на выделенной GPU-ВМ</b> — при необходимости полной изоляции данных на сервере заказчика.<br>Точность обеспечивается разбивкой больших заявок на пачки по 30–50 строк, жёсткими JSON-схемами и программной сверкой извлечённых цен и артикулов с исходным текстом.</p></div>
     <div class="qa"><div class="qa-h"><span class="qa-id">1.3</span><span class="qa-q">Использование ChatGPT / OpenAI: техника и правовые риски</span></div>
       <p class="qa-a"><b>Не используется.</b> Нет прямого договора и рублёвой оплаты для ООО, зарубежная обработка подпадает под ограничения трансграничной передачи ПД (ст. 12 152-ФЗ), плюс риск блокировки ключей посредников.</p></div>
-    <div class="qa"><div class="qa-h"><span class="qa-id">1.4</span><span class="qa-q">Переключение основной / резервной модели и отказ обоих провайдеров</span><a class="link small noprint" href="index.html#models">Тест отказа →</a></div>
+    <div class="qa"><div class="qa-h"><span class="qa-id">1.4</span><span class="qa-q">Переключение основной / резервной модели и отказ обоих провайдеров</span></div>
       <p class="qa-a">Все вызовы идут через внутренний шлюз по единому протоколу. Основная и резервная модели переключаются в веб-панели без перезапуска сервиса. При 3 ошибках или таймаутах подряд шлюз автоматически переходит на резерв; при отказе обоих провайдеров заявки ждут в очереди PostgreSQL на последнем завершённом шаге, внешние отправки блокируются.</p></div>
     <div class="qa"><div class="qa-h"><span class="qa-id">1.5</span><span class="qa-q">Методика теста на 20 исторических заявках и метрики</span><a class="link small noprint" href="#modeltest">К протоколу испытаний (Прил. Б) ↓</a></div>
       <p class="qa-a">Автоматизированный прогон 20 исторических заявок (рекомендую увеличить выборку до 50–100) на 3+ моделях — бесплатно под NDA до основного договора. Метрики протокола: 1) % полностью верных строк (артикул, кол-во, ед. изм., порядок); 2) % верно подтверждённых артикулов; 3) <b>ложноположительные совпадения (допуск — 0)</b>; 4) % строк, переданных на ручное уточнение; 5) скорость ответа и фактическая стоимость токенов.</p></div>
@@ -236,7 +236,7 @@
   </section>
 </div>
 </main>
-<script src="data.js?v=21"></script>
-<script src="extra.js?v=21"></script>
+<script src="data.js?v=22"></script>
+<script src="extra.js?v=22"></script>
 </body>
 </html>

@@ -713,8 +713,7 @@ function vModels() {
   <div class="grid2"><div class="box"><div class="box-h"><h2>Провайдеры</h2></div>
   <div class="tbl"><table><thead><tr><th>Модель</th><th>Провайдер</th><th>Назначение</th><th>Статус</th></tr></thead><tbody>
   ${D.models.map(m => `<tr><td><b>${m.name}</b><div class="small muted">${m.price}</div></td><td>${m.provider}</td><td>${m.kind}</td>
-    <td>${m.id === S.primary ? pill('blue', 'основная') : m.id === S.reserve ? pill('grey', 'резерв') : m.kind === 'Текст' ? `<span class="adm"><button class="btn sm" data-prim="${m.id}">Назначить основной</button></span>` : pill('green', 'OCR')}</td></tr>`).join('')}</tbody></table></div>
-  <div class="btn-row adm" style="margin-top:12px"><button class="btn danger-o" data-act="fail">Тест отказа основной модели</button>${S.failover ? '<button class="btn" data-act="recover">Восстановить основную</button>' : ''}</div></div>
+    <td>${m.id === S.primary ? pill('blue', 'основная') : m.id === S.reserve ? pill('grey', 'резерв') : m.kind === 'Текст' ? `<span class="adm"><button class="btn sm" data-prim="${m.id}">Назначить основной</button></span>` : pill('green', 'OCR')}</td></tr>`).join('')}</tbody></table></div></div>
   <div><div class="box"><div class="box-h"><h2>Бюджет API</h2></div>
     <label class="field">Месячный лимит, ₽<input id="limit" type="number" value="${S.limit}" step="1000"></label>
     <div class="bar" style="margin-top:12px;height:10px"><i style="width:${Math.min(100, S.spend / S.limit * 100)}%"></i></div>
@@ -965,11 +964,6 @@ document.addEventListener('click', e => {
       <tr><td>3</td><td>Сальник 041193 (17х40)</td><td>150</td><td>шт</td></tr><tr><td>4</td><td>Нож 501060</td><td>300</td><td>штук</td></tr>
       <tr><td>5</td><td>501059 втулка</td><td>50</td><td>шт</td></tr><tr><td>6</td><td>манжета 041197</td><td>50</td><td>шт</td></tr>
       <tr><td>7</td><td>Кольцо резин. 041227</td><td>50</td><td>шт</td></tr><tr><td>8</td><td>Кольцо резин. 041196</td><td>50</td><td>шт</td></tr></tbody></table></div>`); break;
-    case 'fail':
-      S.active = S.reserve; S.failover = true;
-      log('Шлюз LLM', `Таймаут основного провайдера (3/3) → переключение на резерв ${model().name}`, 'Автоматический failover', 's');
-      toast(`Переключено на резерв: ${model().name}`, 'r'); render(); break;
-    case 'recover': S.active = S.primary; S.failover = false; log('Шлюз LLM', `Основной провайдер восстановлен → ${model().name}`, 'Healthcheck'); render(); break;
   }
 });
 document.addEventListener('toggle', e => {
