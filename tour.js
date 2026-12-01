@@ -12,14 +12,14 @@ wlc.hidden = true;
 wlc.innerHTML = `<div class="wlc-card" role="dialog" aria-modal="true" aria-labelledby="wlc-h">
   <div class="wlc-kicker">Интерактивная демонстрация · ООО «Деталион»</div>
   <h1 id="wlc-h">Рабочее место отдела снабжения</h1>
-  <p class="wlc-lead">Посмотрите в режиме живой презентации полный цикл обработки заявки <b>№16414 (Geringhoff)</b> — от поступления файла из Битрикс24 до готового КП — а затем управляйте системой вручную.</p>
+  <p class="wlc-lead">Посмотрите в режиме живой презентации оба ключевых сценария: полный цикл расценки заявки <b>№16414 (Excel → КП)</b> и разбор рукописной фото-заявки <b>№16431 (маскирование ПД и неразборчивый почерк)</b> — а затем управляйте системой вручную.</p>
   <div class="wlc-steps">
-    <div class="wlc-st"><b>1. Разбор и каталог</b>Чтение Excel-вложения, верификация артикулов, переход на страницу PDF-каталога и схему узла.</div>
-    <div class="wlc-st"><b>2. Каналы и письма</b>Парсинг ответа из чата MAX, ручная правка email поставщикам и подтверждение рассылки.</div>
-    <div class="wlc-st"><b>3. Проверка и выпуск КП</b>Свод цен с НДС, ручная проверка всех предупреждений валидатора и утверждение КП.</div>
+    <div class="wlc-st"><b>1. Заявка №16414 · Каталог и каналы</b>Разбор Excel, переход в PDF-каталог и на схему узла, ответ из MAX и ручная правка email поставщикам.</div>
+    <div class="wlc-st"><b>2. Свод, проверка и выпуск КП</b>Сверка цен с НДС, ручное закрытие всех 3 предупреждений валидатора и утверждение КП.</div>
+    <div class="wlc-st"><b>3. Заявка №16431 · Фото и 152-ФЗ</b>Скрытие телефона и подписи на фото, запрет догадок при низком OCR и уточнение артикула у ОП.</div>
   </div>
   <div class="wlc-actions">
-    <button class="btn pri lg" id="wlc-play">▶ Показать рабочий процесс (~1,5 мин)</button>
+    <button class="btn pri lg" id="wlc-play">▶ Показать рабочий процесс (~2 мин)</button>
     <button class="btn lg" id="wlc-skip">Перейти сразу в ручной режим →</button>
   </div>
 </div>`;
@@ -164,7 +164,7 @@ async function startTour() {
   A.S.speed = 3;
   A.render();
 
-  const TOTAL = 10;
+  const TOTAL = 13;
   try {
     /* 1. Очередь заявок */
     setHud(1, TOTAL, 'Поступление заявки из Битрикс24', 'В очереди отдела снабжения — новая заявка №16414 от ООО «Агро-Юг» (Excel-файл, 8 позиций Geringhoff). Открываем карточку.');
@@ -287,16 +287,57 @@ async function startTour() {
     await pointTo('[data-act="kp"]', id, 900);
     A.confirmKP();
     clearHl();
+    await sleep(2000, id);
+
+    /* 10. Заявка №16431: рукописное фото и маскирование ПД (152-ФЗ) */
+    setHud(10, TOTAL, 'Заявка №16431: рукописное фото и скрытие ПД (152-ФЗ)', 'Переходим ко второй заявке — фото тетрадного листа с телефоном и подписью. Локальный шлюз автоматически маскирует персональные данные перед отправкой в OCR.');
+    if (window.innerWidth > 900 && $('a[data-view="deal2"]')) {
+      await pointTo('a[data-view="deal2"]', id, 800);
+    }
+    A.openView('deal2');
+    await waitUntil(() => A.S.d2 && A.S.d2.stage >= 1, id);
+    A.S.tourHold = true;
+    A.render();
+    await sleep(1300, id);
+    await pointTo('button[data-x2="d2mask"][data-v="1"]', id, 750);
+    $('button[data-x2="d2mask"][data-v="1"]')?.click();
+    await sleep(1800, id);
+    await pointTo('button[data-x2="d2mask"][data-v="0"]', id, 750);
+    $('button[data-x2="d2mask"][data-v="0"]')?.click();
+    clearHl();
+    await sleep(1100, id);
+
+    /* 11. Неразборчивая строка (OCR 41%) и подбор кандидатов по каталогу */
+    setHud(11, TOTAL, 'Неразборчивый почерк (OCR 41%) — запрет догадок ИИ', 'В строке 3 последняя цифра исправлена ручкой (02510?, OCR 41% < порога 85%). Агент не гадает: отсеивает 025103 по размеру и отбирает 2 кандидата по каталогу.');
+    A.S.tourHold = false;
+    await waitUntil(() => A.S.d2 && A.S.d2.stage >= 3 && A.S.d2.checked >= 4, id);
+    await sleep(1200, id);
+    const candCatBtn = $('.thread tbody tr:nth-child(2) button[data-xcat]');
+    if (candCatBtn) {
+      await pointTo('.thread tbody tr:nth-child(2) button[data-xcat]', id, 750);
+      candCatBtn.click();
+      await sleep(2200, id);
+      A.closeModal();
+      clearHl();
+    }
+
+    /* 12. Ответ менеджера ОП и завершение разбора 5/5 */
+    setHud(12, TOTAL, 'Подтверждение артикула менеджером ОП в Битрикс24', 'Менеджер уточняет у клиента исполнение уплотнения подшипника и выбирает 025104 (2RS) — все 5 из 5 позиций заявки верифицированы.', true);
+    await sleep(900, id);
+    await pointTo('button[data-x2="d2ans"][data-v="025104"]', id, 850);
+    $('button[data-x2="d2ans"][data-v="025104"]')?.click();
+    clearHl();
     cur.hidden = true;
+    await waitUntil(() => A.S.d2 && A.S.d2.stage >= 5, id);
     await sleep(2200, id);
 
-    /* 10. Переход в ручной режим */
+    /* 13. Переход в ручной режим */
     active = false;
     finished = true;
     A.S.speed = 1;
     A.S.tourHold = false;
     A.render();
-    setHud(10, TOTAL, 'Презентация завершена — стенд в ручном режиме', 'Теперь всё кликабельно: скачайте КП в Excel, измените наценки в «Коэффициентах и курсах» или откройте слева рукописную Заявку №16431 (фото с ПД).');
+    setHud(13, TOTAL, 'Презентация завершена — стенд в ручном режиме', 'Оба сценария пройдены (№16414 до КП и №16431 с фото). Теперь стенд полностью в вашем управлении: изучайте свод, меняйте коэффициенты или переключайте роли.');
     $('#tour-ctl').innerHTML = `<button class="tour-btn" id="tour-replay">↻ Повторить</button><button class="tour-btn pri" id="tour-done">Понятно, работать вручную ✓</button>`;
   } catch (err) {
     if (err !== 'TOUR_ABORT') console.error(err);
