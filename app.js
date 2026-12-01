@@ -21,7 +21,12 @@ const fresh = () => ({
   recipients: Object.fromEntries(D.suppliers.map(s => [s.key, true])),
   answers: {},          // поставщик → true
   chosen: {},           // строка → поставщик (ручной выбор)
-  coef: 1.3, origCoef: 1.285, rate: D.eurRate,
+  coef: 1.3, origCoef: 1.285, restoreCoef: 1.45, usedCoef: 1.5,
+  supCoef: { 'Армада': 1.3 }, dealCoef: null,
+  lowTierOn: false, lowTierMax: 100, lowTierCoef: 3.0, customRules: [],
+  rate: D.eurRate,
+  rates: { EUR: { cbr: D.eurRate, markup: 0 }, USD: { cbr: 81.4, markup: 0 }, CNY: { cbr: 11.32, markup: 1 } },
+  tourHold: false,
   delivery: { 'Крамп': 0, 'Ойл': 0, 'Армада': 0 },
   checks: 0,            // сколько правил проверки пройдено
   kpVersion: 0, kpDone: false,
@@ -41,7 +46,7 @@ let S = fresh();
 let tasks = [];
 const later = (ms, fn, mailOnly = false) => tasks.push({ left: ms, fn, mailOnly });
 setInterval(() => {
-  if (S.stopped) return;
+  if (S.stopped || S.tourHold) return;
   const dt = 100 * S.speed;
   const due = [];
   tasks.forEach(t => { if (S.paused && t.mailOnly) return; t.left -= dt; if (t.left <= 0) due.push(t); });
@@ -71,7 +76,17 @@ function rowOffers(i) {
   if (S.gerzev && S.gerzev.items[i]) o['ИП Герцев'] = S.gerzev.items[i];
   return o;
 }
-const origPrice = i => Math.round(D.eurPrice[i] * S.origCoef * S.rate * 100) / 100;
+const origPrice = i => Math.round(D.eurPrice[i] * (S.dealCoef ?? S.origCoef) * S.rate * 100) / 100;
+function resolveAnalogCoef(pos, pick, buy) {
+  for (const r of S.customRules) {
+    if (r.kind === 'art' && r.cond === pos.art) return r.coef;
+    if (r.kind === 'sup' && r.cond === pick) return r.coef;
+  }
+  if (S.dealCoef != null) return S.dealCoef;
+  if (S.lowTierOn && buy != null && buy <= S.lowTierMax) return S.lowTierCoef;
+  if (S.supCoef && S.supCoef[pick] != null && S.supCoef[pick] !== S.coef) return S.supCoef[pick];
+  return S.coef;
+}
 function calcRow(i) {
   const pos = D.positions[i], offers = rowOffers(i), alt = D.altOffers && D.altOffers[i];
   const keys = Object.keys(offers);
@@ -80,13 +95,13 @@ function calcRow(i) {
   let pick = S.chosen[i] || minKey || (i !== 2 ? 'orig' : null);
   let buy = null, sale = null, coef = null, src = '—', kind = 'нет предложений', term = '—', date = '—', vat = '—';
   if (pick === 'orig') {
-    sale = origPrice(i); src = 'Прайс Geringhoff'; kind = 'Оригинал'; term = '4-6 недель'; date = '28.10.2026'; vat = 'с НДС';
+    sale = origPrice(i); coef = S.dealCoef ?? S.origCoef; src = 'Прайс Geringhoff'; kind = 'Оригинал'; term = '4-6 недель'; date = '28.10.2026'; vat = 'с НДС';
   } else if (pick === 'alt' && alt) {
-    buy = alt.p; coef = alt.coef; sale = Math.round(buy * coef * 100) / 100;
+    buy = alt.p; coef = S.dealCoef ?? (alt.kind === 'Восстановленное' ? S.restoreCoef : S.usedCoef); sale = Math.round(buy * coef * 100) / 100;
     src = alt.src; kind = alt.kind; term = alt.term; date = alt.date; vat = 'с НДС';
   } else if (pick && offers[pick]) {
     const off = offers[pick], def = D.supplierDefaults[pick];
-    buy = off.p; coef = S.coef; sale = Math.round(buy * coef * 100) / 100;
+    buy = off.p; coef = resolveAnalogCoef(pos, pick, buy); sale = Math.round(buy * coef * 100) / 100;
     src = pick; kind = off.kind || def.kind; term = off.term || def.term; date = def.date;
     vat = off.net ? 'без НДС' : 'с НДС';
   }
@@ -362,10 +377,10 @@ function showOffer(i, key) {
     return;
   }
   if (key === 'alt' && r.alt) {
-    const a = r.alt, saleP = Math.round(a.p * a.coef * 100) / 100;
+    const a = r.alt, c = S.dealCoef ?? (a.kind === 'Восстановленное' ? S.restoreCoef : S.usedCoef), saleP = Math.round(a.p * c * 100) / 100;
     openModal(`<div class="modal-h"><h2>${a.kind} · ${pos.art} ${pos.name}</h2><button class="x" data-close>×</button></div>
       <dl class="kv"><dt>Себестоимость</dt><dd><b>${fmt(a.p)} ₽</b> с НДС</dd>
-      <dt>Коэффициент</dt><dd>${String(a.coef).replace('.', ',')} (категория «${a.kind}»)</dd>
+      <dt>Коэффициент</dt><dd>${String(c).replace('.', ',')} (категория «${a.kind}»)</dd>
       <dt>Цена продажи</dt><dd>${fmt(a.p)} ₽ × ${String(a.coef).replace('.', ',')} = <b>${fmt(saleP)} ₽</b></dd>
       <dt>Срок</dt><dd>${a.term}</dd><dt>Источник</dt><dd>${a.src} (${a.date})</dd><dt>Параметры</dt><dd>${a.note}</dd></dl>
       <div class="btn-row adm" style="margin-top:12px"><button class="btn pri" data-pick="${i}" data-key="alt">Выбрать в КП</button>
@@ -708,14 +723,31 @@ function vModels() {
     <div class="box"><h2 style="margin-bottom:6px">Отказ обоих провайдеров</h2><p class="small" style="margin:0">Задачи переводятся в статус ожидания провайдера в очереди PostgreSQL; возобновление с последнего завершённого шага. Исходящие письма блокируются.</p></div></div></div>`;
 }
 function vSettings() {
-  return `<h1>Коэффициенты и курсы</h1><p class="lead">Приоритет правил: заявка → позиция → состояние → поставщик → бренд</p>
-  <div class="grid2"><div class="box"><div class="box-h"><h2>Матрица коэффициентов</h2></div><div class="tbl"><table><thead><tr><th>Уровень</th><th>Условие</th><th class="num">Коэф.</th></tr></thead><tbody>
-    <tr><td>Бренд</td><td>Geringhoff · оригинал (прайс EUR)</td><td class="num">${S.origCoef}</td></tr>
-    <tr><td>Бренд</td><td>Geringhoff · аналоги</td><td class="num">${S.coef}</td></tr>
-    <tr><td>Состояние</td><td>Восстановленное</td><td class="num">1,45</td></tr><tr><td>Состояние</td><td>Б/у</td><td class="num">1,5</td></tr>
-    <tr><td>Поставщик</td><td>Армада (база без НДС)</td><td class="num">1,3</td></tr><tr><td>Заявка</td><td>№16414 — спец. правило</td><td class="num muted">—</td></tr></tbody></table></div></div>
-  <div><div class="box"><div class="box-h"><h2>Курсы ЦБ РФ</h2><span class="small muted">синхронизация 08:00 МСК</span></div><div class="tbl"><table><thead><tr><th>Валюта</th><th class="num">Курс ЦБ</th><th class="num">Надбавка</th><th>Дата</th></tr></thead><tbody>
-    <tr><td>EUR</td><td class="num">${fmt(S.rate)}</td><td class="num">0%</td><td>28.10.2026</td></tr><tr><td>USD</td><td class="num">81,40</td><td class="num">0%</td><td>28.10.2026</td></tr><tr><td>CNY</td><td class="num">11,32</td><td class="num">1%</td><td>28.10.2026</td></tr></tbody></table></div></div>
+  const dis = S.role === 'manager' ? 'disabled' : '';
+  const cIn = (key, val, ph = '') => `<input class="ctl-in adm-in" type="number" step="0.05" min="0.5" max="10" data-mcoef="${key}" value="${val ?? ''}" placeholder="${ph}" ${dis}>`;
+  return `<h1>Коэффициенты и курсы</h1><p class="lead">Приоритет правил: заявка → позиция / порог → состояние → поставщик → бренд</p>
+  <div class="grid2"><div class="box"><div class="box-h"><h2>Матрица коэффициентов</h2>
+    <div class="btn-row adm"><button class="btn sm" data-act="rule-add">+ Правило</button><button class="btn sm" data-act="rule-reset">Сброс</button></div></div>
+    <div class="tbl"><table><thead><tr><th>Уровень</th><th>Условие</th><th class="num">Коэф.</th></tr></thead><tbody>
+    <tr><td>Бренд</td><td>Geringhoff · оригинал (прайс EUR)</td><td class="num">${cIn('orig', S.origCoef)}</td></tr>
+    <tr><td>Бренд</td><td>Geringhoff · аналоги</td><td class="num">${cIn('analog', S.coef)}</td></tr>
+    <tr><td>Состояние</td><td>Восстановленное</td><td class="num">${cIn('restore', S.restoreCoef)}</td></tr>
+    <tr><td>Состояние</td><td>Б/у</td><td class="num">${cIn('used', S.usedCoef)}</td></tr>
+    <tr><td>Поставщик</td><td>Армада (база без НДС)</td><td class="num">${cIn('armada', S.supCoef['Армада'])}</td></tr>
+    <tr><td>Порог цены</td><td><label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-mcoef="lowOn" ${S.lowTierOn ? 'checked' : ''} ${dis}>Закупка ≤ ${S.lowTierMax} ₽ (мелкие РТИ)</label></td><td class="num">${cIn('lowCoef', S.lowTierCoef)}</td></tr>
+    <tr><td>Заявка</td><td>№16414 — спец. правило</td><td class="num">${cIn('deal', S.dealCoef, 'нет')}</td></tr>
+    ${S.customRules.map((r, idx) => `<tr><td>${r.kind === 'art' ? 'Позиция' : 'Поставщик'}</td><td>${esc(r.label)} <button class="link small adm" data-rdel="${idx}" style="margin-left:6px">удалить</button></td><td class="num"><input class="ctl-in adm-in" type="number" step="0.05" data-rcoef="${idx}" value="${r.coef}" ${dis}></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="small muted" style="margin:8px 0 0">Изменение любого правила автоматически пересчитывает открытый свод и КП.</p></div>
+  <div><div class="box"><div class="box-h"><h2>Курсы ЦБ РФ</h2><span class="small muted">синхронизация 08:00 МСК</span></div><div class="tbl"><table><thead><tr><th>Валюта</th><th class="num">Курс ЦБ</th><th class="num">Надбавка, %</th><th class="num">Расчётный</th><th>Дата</th></tr></thead><tbody>
+    ${Object.entries(S.rates).map(([cur, r]) => {
+      const eff = Math.round(r.cbr * (1 + r.markup / 100) * 100) / 100;
+      return `<tr><td><b>${cur}</b></td>
+        <td class="num"><input class="ctl-in adm-in" type="number" step="0.1" data-rcbr="${cur}" value="${r.cbr}" ${dis}></td>
+        <td class="num"><input class="ctl-in adm-in" style="width:58px" type="number" step="0.5" data-rmkp="${cur}" value="${r.markup}" ${dis}></td>
+        <td class="num"><b>${fmt(eff)}</b></td><td>28.10.2026</td></tr>`;
+    }).join('')}
+    </tbody></table></div></div>
   <div class="box adm"><div class="box-h"><h2>Контроль идемпотентности</h2></div><p class="small">Состояние шагов фиксируется в PostgreSQL (transactional outbox). Повторная отправка SMTP по существующему ключу события исключена.</p>
     <button class="btn" data-act="crash">Тест рестарта воркера</button></div></div></div>`;
 }
@@ -778,12 +810,18 @@ document.addEventListener('click', e => {
     if (S.view === k) S.view = 'queue';
     render(); return;
   }
-  const t = e.target.closest('[data-view],[data-open],[data-tab],[data-tabk],[data-act],[data-cat],[data-offer],[data-pick],[data-prim],[data-speed],[data-chk],[data-ack],[data-svodrow],#btn-pause,#btn-stop,#b-unstop,#b-unpause,#btn-reset,#btn-menu,#nav-bd,#btn-ctl');
+  const t = e.target.closest('[data-view],[data-open],[data-tab],[data-tabk],[data-act],[data-cat],[data-offer],[data-pick],[data-prim],[data-speed],[data-chk],[data-ack],[data-svodrow],[data-rdel],#btn-pause,#btn-stop,#b-unstop,#b-unpause,#btn-reset,#btn-menu,#nav-bd,#btn-ctl');
   if (!t) return;
   if (t.id === 'btn-menu') { const on = document.body.classList.toggle('nav-open'); const bd = $('#nav-bd'); if (bd) bd.hidden = !on; return; }
   if (t.id === 'nav-bd') { closeMobNav(); return; }
   if (t.id === 'btn-ctl') { document.body.classList.toggle('ctl-open'); return; }
   const d = t.dataset;
+  if (d.rdel != null) {
+    const removed = S.customRules.splice(+d.rdel, 1)[0];
+    if (removed) log('Администратор', `Удалено правило наценки: ${removed.label}`, 'Матрица коэффициентов', 'u');
+    if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; }
+    render(); return;
+  }
   if (d.svodrow != null) {
     S.hlRow = +d.svodrow; S.tab = 'svod'; closeModal(); render();
     requestAnimationFrame(() => $('#svod-r-' + S.hlRow)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
@@ -831,7 +869,7 @@ document.addEventListener('click', e => {
   if (d.speed) { S.speed = +d.speed; render(); return; }
   if (t.id === 'btn-pause' || t.id === 'b-unpause') { S.paused = !S.paused; log('Администратор', S.paused ? 'Включена пауза исходящих рассылок' : 'Снята пауза исходящих рассылок', 'Управление очередью', 'u'); render(); return; }
   if (t.id === 'btn-stop' || t.id === 'b-unstop') { S.stopped = !S.stopped; log('Администратор', S.stopped ? 'Активирован общий стоп обработки и отправок' : 'Общий стоп снят · обработка возобновлена', 'Аварийная блокировка', 's'); toast(S.stopped ? 'Общий стоп активирован' : 'Обработка возобновлена', S.stopped ? 'r' : 'g'); render(); return; }
-  if (t.id === 'btn-reset') { S = fresh(); tasks = []; closeZoom(); closeModal(); render(); toast('Состояние стенда сброшено'); return; }
+  if (t.id === 'btn-reset') { resetAll(); toast('Состояние стенда сброшено'); return; }
   switch (d.act) {
     case 'start': start(); break;
     case 'mail': confirmMail(); break;
@@ -886,6 +924,34 @@ document.addEventListener('click', e => {
       closeModal(); render(); toast('Ответ ИП Герцева сохранён и учтён в своде', 'g'); break;
     }
     case 'gz-clear': S.gerzev = null; log('Администратор', 'Удалён ответ канала MAX (ИП Герцев И.Н.)', 'Заявка №16414', 'u'); closeModal(); render(); break;
+    case 'rule-add':
+      openModal(`<div class="modal-h"><h2>Новое правило коэффициента</h2><button class="x" data-close>×</button></div>
+        <div class="grid3" style="margin-top:8px">
+          <label class="field">Уровень<select id="nr-kind"><option value="art">Позиция (артикул)</option><option value="sup">Поставщик</option></select></label>
+          <label class="field">Артикул или поставщик<input id="nr-cond" placeholder="напр. 501251 или Крамп"></label>
+          <label class="field">Коэффициент<input id="nr-coef" type="number" step="0.05" value="1.35"></label>
+        </div>
+        <div class="btn-row" style="margin-top:14px"><button class="btn pri" data-act="rule-save">✓ Добавить правило</button><button class="btn" data-close>Отмена</button></div>`);
+      break;
+    case 'rule-save': {
+      const kind = $('#nr-kind')?.value || 'art';
+      const cond = ($('#nr-cond')?.value || '').trim();
+      const coef = parseFloat(String($('#nr-coef')?.value || '').replace(',', '.'));
+      if (!cond || !(coef > 0)) { toast('Заполните условие и коэффициент (> 0)', 'r'); break; }
+      const label = kind === 'art' ? `Арт. ${cond}` : cond;
+      S.customRules.push({ kind, cond, label, coef });
+      log('Администратор', `Добавлено правило наценки: ${label} → коэф. ${coef}`, 'Матрица коэффициентов', 'u');
+      if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; }
+      closeModal(); render(); toast('Правило добавлено и учтено в расчёте', 'g'); break;
+    }
+    case 'rule-reset':
+      S.coef = 1.3; S.origCoef = 1.285; S.restoreCoef = 1.45; S.usedCoef = 1.5;
+      S.supCoef = { 'Армада': 1.3 }; S.dealCoef = null;
+      S.lowTierOn = false; S.lowTierMax = 100; S.lowTierCoef = 3.0; S.customRules = [];
+      S.rates = { EUR: { cbr: D.eurRate, markup: 0 }, USD: { cbr: 81.4, markup: 0 }, CNY: { cbr: 11.32, markup: 1 } };
+      S.rate = D.eurRate;
+      log('Администратор', 'Восстановлены эталонные коэффициенты и курсы', 'Матрица коэффициентов', 'u');
+      render(); toast('Матрица коэффициентов сброшена к эталону'); break;
     case 'soon': toast('Раздел справочника доступен в рабочем контуре'); break;
     case 'xlsx-kp': download('kp'); break;
     case 'xlsx-svod': download('svod'); break;
@@ -935,8 +1001,48 @@ document.addEventListener('change', e => {
     toast({ admin: 'Администратор: рабочая панель снабжения', manager: 'Менеджер: чтение статуса заявок', head: 'Руководитель: показатели и журнал аудита' }[t.value]);
     return;
   }
-  if (t.id === 'coef') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { S.coef = v; log('Администратор', `Изменил коэффициент аналогов на ${v}`, 'Свод заявки №16414', 'u'); if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; } render(); } return; }
-  if (t.id === 'rate') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { S.rate = v; log('Администратор', `Задал курс € ${v}`, 'Свод заявки №16414', 'u'); render(); } return; }
+  if (t.id === 'coef') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { if (S.supCoef['Армада'] === S.coef) S.supCoef['Армада'] = v; S.coef = v; log('Администратор', `Изменил коэффициент аналогов на ${v}`, 'Свод заявки №16414', 'u'); if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; } render(); } return; }
+  if (t.id === 'rate') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) { S.rate = v; S.rates.EUR.cbr = v; S.rates.EUR.markup = 0; log('Администратор', `Задал курс € ${v}`, 'Свод заявки №16414', 'u'); render(); } return; }
+  if (t.dataset.mcoef) {
+    const k = t.dataset.mcoef;
+    if (k === 'lowOn') { S.lowTierOn = t.checked; log('Администратор', `${t.checked ? 'Включён' : 'Отключён'} порог наценки мелких позиций (≤ ${S.lowTierMax} ₽ → ×${S.lowTierCoef})`, 'Матрица коэффициентов', 'u'); }
+    else if (k === 'deal') {
+      const raw = String(t.value).trim();
+      const v = parseFloat(raw.replace(',', '.'));
+      S.dealCoef = raw === '' ? null : (v > 0 ? v : S.dealCoef);
+      log('Администратор', S.dealCoef != null ? `Задан спец. коэффициент ${S.dealCoef} для заявки №16414` : 'Снят спец. коэффициент заявки №16414', 'Матрица коэффициентов', 'u');
+    } else {
+      const v = parseFloat(String(t.value).replace(',', '.'));
+      if (v > 0) {
+        if (k === 'orig') S.origCoef = v;
+        else if (k === 'analog') { if (S.supCoef['Армада'] === S.coef) S.supCoef['Армада'] = v; S.coef = v; }
+        else if (k === 'restore') S.restoreCoef = v;
+        else if (k === 'used') S.usedCoef = v;
+        else if (k === 'armada') S.supCoef['Армада'] = v;
+        else if (k === 'lowCoef') S.lowTierCoef = v;
+        log('Администратор', `Обновлён коэффициент (${k}) → ${v}`, 'Матрица коэффициентов', 'u');
+      }
+    }
+    if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; }
+    render(); return;
+  }
+  if (t.dataset.rcoef != null) {
+    const v = parseFloat(String(t.value).replace(',', '.')), r = S.customRules[+t.dataset.rcoef];
+    if (r && v > 0) { r.coef = v; log('Администратор', `Изменён коэффициент правила ${r.label} → ${v}`, 'Матрица коэффициентов', 'u'); if (S.kpDone) { S.kpDone = false; S.waiting = 'kp'; } render(); }
+    return;
+  }
+  if (t.dataset.rcbr || t.dataset.rmkp) {
+    const cur = t.dataset.rcbr || t.dataset.rmkp, r = S.rates[cur];
+    const v = parseFloat(String(t.value).replace(',', '.'));
+    if (r && !isNaN(v)) {
+      if (t.dataset.rcbr && v > 0) r.cbr = v;
+      if (t.dataset.rmkp) r.markup = v;
+      if (cur === 'EUR') S.rate = Math.round(r.cbr * (1 + r.markup / 100) * 100) / 100;
+      log('Администратор', `Обновлён курс ${cur}: ЦБ ${r.cbr}, надбавка ${r.markup}%`, 'Курсы валют', 'u');
+      render();
+    }
+    return;
+  }
   if (t.id === 'limit') { S.limit = +t.value || S.limit; render(); return; }
   if (t.dataset.deliv) { S.delivery[t.dataset.deliv] = parseFloat(String(t.value).replace(',', '.')) || 0; render(); return; }
 });
@@ -948,7 +1054,11 @@ function applyHash() {
   if (h === 'analytics' || h === 'journal') S.role = 'head';
   if (hashViews.includes(h)) openView(h);
 }
+function resetAll() {
+  S = fresh(); tasks = []; closeZoom(); closeModal(); render();
+  if (window.ON_DEMO_RESET) window.ON_DEMO_RESET();
+}
 window.addEventListener('hashchange', applyHash);
-window.APP = { get S() { return S; }, D, later, tick, log, spend, model, toast, openModal, closeModal, pill, fmt, fmt0, esc, render };
+window.APP = { get S() { return S; }, D, later, tick, log, spend, model, toast, openModal, closeModal, pill, fmt, fmt0, esc, render, openView, start, showCatalog, showOffer, showCheck, openGerzevModal, confirmMail, sendMail, confirmKP, checkList, defMailBody, defMailSubj, resetAll };
 if (hashViews.includes(location.hash.replace('#', ''))) applyHash(); else render();
 })();

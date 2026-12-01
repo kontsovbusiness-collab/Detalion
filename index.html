@@ -6,7 +6,7 @@
 <title>Деталион · Снабжение</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -38,7 +38,7 @@
 </div>
 <div class="demo-bar">
   <span class="demo-lbl"><span class="hide-mob">Контур: </span>ТЕСТ<span class="hide-mob"> · внешняя отправка SMTP отключена</span></span>
-  <span class="demo-ctl"><span class="hide-mob">Скорость симуляции</span>
+  <span class="demo-ctl"><button class="chip" id="btn-tour">▶ Презентация</button><span class="hide-mob">Скорость</span>
     <button class="chip" data-speed="1">×1</button><button class="chip" data-speed="3">×3</button><button class="chip" data-speed="10">×10</button>
     <button class="chip" id="btn-reset">Сброс</button>
   </span>
@@ -59,9 +59,10 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-<script src="data.js?v=5"></script>
-<script src="catalogs.js?v=5"></script>
-<script src="extra.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=7"></script>
+<script src="catalogs.js?v=7"></script>
+<script src="extra.js?v=7"></script>
+<script src="app.js?v=7"></script>
+<script src="tour.js?v=7"></script>
 </body>
 </html>
