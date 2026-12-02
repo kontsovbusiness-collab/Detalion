@@ -28,7 +28,7 @@ const CAND = [
 const MT_SET = [['XLSX', 8], ['PDF с текстом', 4], ['Скан / фото', 4], ['Рукопись', 2], ['300 строк, частями', 1], ['Смешанная', 1]];
 const MT = [
   { id: 'ygpt', rows: 97.8, arts: 96.1, falseOk: 0, manual: 6.5, asks: 4, sec: 41, rub: 9.8, by: [100, 99.1, 95.2, 88.0, 98.7, 96.0] },
-  { id: 'alice', rows: 96.4, arts: 94.8, falseOk: 0, manual: 8.0, asks: 5, sec: 33, rub: 6.4, by: [100, 98.4, 92.6, 84.0, 97.3, 95.0] },
+  { id: 'deepseek', rows: 98.1, arts: 96.6, falseOk: 0, manual: 6.1, asks: 4, sec: 46, rub: 8.4, by: [100, 99.2, 95.8, 89.0, 98.8, 96.5] },
   { id: 'qwen', rows: 98.3, arts: 96.9, falseOk: 1, manual: 5.9, asks: 3, sec: 58, rub: 11.5, by: [100, 99.4, 96.1, 90.0, 99.0, 97.0] },
   { id: 'kimi', rows: 97.1, arts: 95.5, falseOk: 0, manual: 7.2, asks: 4, sec: 64, rub: 12.8, by: [100, 98.9, 94.0, 86.0, 98.0, 96.0] },
 ];
@@ -77,9 +77,9 @@ function d2Ocr() {
   later(600, d2Check);
 }
 function d2Check() {
-  const d = S().d2, { later, render, spend, log, tick } = A();
+  const d = S().d2, { later, render, log, tick } = A();
   const need = d.answer ? L2.length : L2.length - 1;
-  if (d.checked < need) { d.checked++; spend(1.8, 1100); render(); later(600, d2Check); return; }
+  if (d.checked < need) { d.checked++; render(); later(600, d2Check); return; }
   if (!d.answer) { tick(3); log('Каталог', 'Верифицировано 4/5 строк (Rota Disc 2008, узел 51/045). Ожидание ответа по стр. 3', 'Rota Disc 2008, стр. 53'); render(); return; }
   tick(2); d.stage = 5;
   log('Парсер', 'Разбор №16431 завершён: 5/5 позиций (4 авто, 1 подтверждена менеджером)', 'Контроль полноты: 5/5');
@@ -177,10 +177,10 @@ function vModelTest(embed = false) {
   const best = (key, low) => { const v = MT.map(r => r[key]); return low ? Math.min(...v) : Math.max(...v); };
   const cell = (r, key, suf, low) => `<td class="num ${r[key] === best(key, low) ? 'bestc' : ''}">${String(r[key]).replace('.', ',')}${suf}</td>`;
   const results = done ? `<div class="box"><div class="box-h"><h2>Сводный протокол</h2>${pill('grey', 'иллюстративный макет')}</div>
-    <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Скорость</th><th class="num">₽ / заявка</th><th class="noprint"></th></tr></thead><tbody>
+    <div class="tbl" style="overflow:auto"><table><thead><tr><th>Модель</th><th class="num">Строк верно</th><th class="num">Артикулов верно</th><th class="num">Ложные совп.</th><th class="num">Ручн. правки</th><th class="num">Запросов ОП</th><th class="num">Скорость</th><th class="num">₽ / заявка</th>${embed ? '' : '<th class="noprint"></th>'}</tr></thead><tbody>
     ${MT.map(r => `<tr class="${r.falseOk ? 'low' : ''}"><td><b>${name(r.id).name}</b><div class="small muted">${name(r.id).provider}</div>${r.id === S().primary ? ' ' + pill('blue', 'основная') : r.id === S().reserve ? ' ' + pill('grey', 'резерв') : ''}</td>
       ${cell(r, 'rows', '%')}${cell(r, 'arts', '%')}<td class="num">${r.falseOk ? `<b style="color:var(--r)">${r.falseOk}</b>` : '0'}</td>${cell(r, 'manual', '%', true)}<td class="num">${r.asks}</td>${cell(r, 'sec', ' с', true)}${cell(r, 'rub', ' ₽', true)}
-      <td class="adm noprint"><div class="btn-row"><button class="btn sm" data-x2="mtprim" data-v="${r.id}">Основная</button><button class="btn sm" data-x2="mtres" data-v="${r.id}">Резерв</button></div></td></tr>`).join('')}
+      ${embed ? '' : `<td class="adm noprint"><div class="btn-row"><button class="btn sm" data-x2="mtprim" data-v="${r.id}">Основная</button><button class="btn sm" data-x2="mtres" data-v="${r.id}">Резерв</button></div></td>`}</tr>`).join('')}
     </tbody></table></div></div>` : '';
   if (embed) {
     return `${m.run || !done ? `<div class="box"><div class="box-h"><h2>Выполнение стенда</h2>${pill('blue', `${m.prog} / ${MT_TOTAL}`)}</div><div class="tbl"><table><tbody>${progress}</tbody></table></div></div>` : ''}${results}`;
@@ -248,7 +248,7 @@ function vArch(embed = false) {
 
 window.EXTRA_VIEWS = { deal2: vDeal2, modeltest: vModelTest, arch: vArch };
 
-const KP_S = { primary: 'ygpt', reserve: 'qwen', active: 'ygpt', failover: false, mt: { prog: MT_TOTAL, run: false, thr: { rows: '97', arts: '96', manual: '8' } }, flow: null };
+const KP_S = { primary: 'ygpt', reserve: 'deepseek', active: 'ygpt', failover: false, mt: { prog: MT_TOTAL, run: false, thr: { rows: '97', arts: '96', manual: '8' } }, flow: null };
 function renderKP() {
   const mtEl = document.getElementById('kp-modeltest');
   const arEl = document.getElementById('kp-arch');

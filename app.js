@@ -32,7 +32,7 @@ const fresh = () => ({
   kpVersion: 0, kpDone: false,
   log: [], clock: new Date(2026, 9, 27, 10, 42),
   stopped: false, paused: false,
-  primary: 'ygpt', reserve: 'qwen', active: 'ygpt', failover: false,
+  primary: 'ygpt', reserve: 'deepseek', active: 'ygpt', failover: false,
   spend: 0, limit: 5000, tokens: 0,
   role: 'admin', speed: 1,
   geq: null, ackChecks: {},
@@ -112,8 +112,8 @@ function totals() {
   const deliv = Object.values(S.delivery).reduce((a, b) => a + (+b || 0), 0);
   let buy = deliv, sale = 0;
   rows.forEach(r => { if (r.sum != null) sale += r.sum; if (r.buy != null) buy += r.buy * r.pos.qty; else if (r.pick === 'orig') buy += D.eurPrice[D.positions.indexOf(r.pos)] * S.rate * r.pos.qty; });
-  const vatS = sale * 22 / 120, vatB = buy * 22 / 120, vatD = vatS - vatB;
-  const tax = (sale - buy) * 25 / 120, gross = sale - buy - vatD - tax;
+  const vatS = sale * 22 / 122, vatB = buy * 22 / 122, vatD = vatS - vatB;
+  const tax = (sale - buy - vatD) * 0.25, gross = sale - buy - vatD - tax;
   return { rows, deliv, buy, sale, vatS, vatB, vatD, tax, gross };
 }
 function checkList() {
@@ -126,7 +126,7 @@ function checkList() {
   return [
     { ok: noprice.length ? 'err' : 'ok', t: 'Полнота строк и расценки', d: noprice.length ? `Нет цены: ${noprice.map(r => r.pos.art).join(', ')} — выпуск КП заблокирован` : `${D.positions.length} из ${D.positions.length} поз., порядок исходной заявки сохранён` },
     { ok: 'ok', t: 'Верификация артикулов', d: '8/8 подтверждены (прайс Geringhoff 2026, каталог Rota Disc 2008)' },
-    { ok: asm.length ? 'warn' : 'ok', t: 'Составная позиция в каталоге (Pos. 9–14)', d: asm.length ? `501059: в таблице узла 51/061 пометка «Pos. 9–14» — требуется контроль комплектности у поставщика` : 'Не выявлено' },
+    { ok: asm.length ? 'warn' : 'ok', t: 'Составная позиция в каталоге (Pos. 9–14)', d: asm.length ? `501059 (узел 51/061): включает поз. 10 (041196) и поз. 12 (041197), заказанные ниже отдельно` : 'Не выявлено' },
     { ok: texted.length ? 'warn' : 'ok', t: 'Нечисловой формат цен в ответах', d: texted.length ? `${texted.length} знач. (${texted.join('; ')}) → приведены к числу, метка «т»` : 'Не выявлено' },
     { ok: low.length ? 'err' : 'ok', t: 'Контроль маржинальности (продажа ≥ закупки)', d: low.length ? `Убыток в ${low.length} поз.: ${low.map(r => r.pos.art).join(', ')}. Выпуск КП заблокирован` : 'Выполнено по всем позициям' },
     { ok: 'warn', t: 'Остатки склада 1С', d: 'Выгрузка от 27.10.2026 07:00: свободный остаток 0 шт.' },
@@ -359,7 +359,7 @@ function showCatalog(i, mode = 'table') {
           <dt>Уверенность</dt><dd>${pill(p.conf === 'Высокая' ? 'green' : 'yellow', p.conf)}</dd>
           <dt>Встречается</dt><dd class="small">в ${CATS.filter(k => k.hits[p.art]).length} из 22 каталогов</dd>
         </dl>
-        ${p.assembly ? `<div class="callout" style="margin-top:12px"><span class="ic">⚠</span><div class="small"><b>Примечание каталога: Pos. 9–14</b><br>В графе D указан диапазон позиций 9–14. Комплектность оригинала и аналога (голая втулка / ремкомплект) требует подтверждения снабженца.</div></div>` : ''}
+        ${p.assembly ? `<div class="callout" style="margin-top:12px"><span class="ic">⚠</span><div class="small"><b>Примечание каталога: Pos. 9–14</b><br>В узел 501059 (поз. 9–14) уже входят заказанные ниже в этой же заявке позиции <b>041196</b> (поз. 10) и <b>041197</b> (поз. 12). Комплектность поставки требует подтверждения снабженца.</div></div>` : ''}
         <div class="btn-row" style="margin-top:14px">
           <button class="btn sm ${mode === 'table' ? 'pri' : ''}" data-cat="${i}" data-mode="table">Таблица деталей</button>
           <button class="btn sm ${mode === 'diagram' ? 'pri' : ''}" data-cat="${i}" data-mode="diagram">Схема узла</button>
@@ -427,6 +427,7 @@ function showCheck(k) {
       <div><dl class="kv" style="grid-template-columns:130px 1fr">
         <dt>Артикул заявки</dt><dd class="mono">501059 («Втулка», 50 шт.)</dd>
         <dt>Запись в каталоге</dt><dd>Узел 51/061, графа D: <b>Pos. 9–14</b></dd>
+        <dt>Пересечение в заявке</dt><dd>В диапазон <b>Pos. 9–14</b> входят заказанные ниже стр. 6 (<b>041197</b>, поз. 12) и стр. 8 (<b>041196</b>, поз. 10); стр. 7 (<b>041227</b>, поз. 15) — вне комплекта</dd>
         <dt>Выбрано в своде</dt><dd>${r.src}: <b>${fmt(r.sale)} ₽</b> (${r.kind})</dd>
         <dt>Требует внимания</dt><dd>Уточнить комплектность (втулка отдельно / ремкомплект с уплотнениями); автоподмена позиций запрещена</dd></dl>
         <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-svodrow="4">Открыть строку в своде →</button></div></div></div>`;
@@ -436,7 +437,7 @@ function showCheck(k) {
       <tr><td class="mono">501251</td><td>Нож подрезающий</td><td class="mono">«501251 Нож подрезающий 300 шт — 800. руб, до 30 дней»</td><td class="num"><b>800,00</b></td><td>${pill('yellow', 'удалена точка в конце')}</td><td><button class="link small" data-svodrow="0">в свод →</button></td></tr>
       <tr><td class="mono">041193</td><td>Сальник</td><td class="mono">«041193 Сальник 150 шт — 250. руб, 3-5 дней»</td><td class="num"><b>250,00</b></td><td>${pill('yellow', 'удалена точка в конце')}</td><td><button class="link small" data-svodrow="2">в свод →</button></td></tr></tbody></table></div>`;
   } else if (k === 5) {
-    body = `<p class="small muted" style="margin-top:0">Файл: <b>Остатки_1С_УТ11_27.10.2026_07-00.xlsx</b> (склад г. Ставрополь):</p>
+    body = `<p class="small muted" style="margin-top:0">Файл: <b>Остатки_1С_27.10.2026_07-00.xlsx</b> (склад г. Ставрополь):</p>
       <div class="tbl"><table><thead><tr><th>Артикул</th><th>Наименование</th><th class="num">Общий остаток</th><th class="num">В резерве</th><th class="num">Свободный остаток</th></tr></thead><tbody>
       ${D.positions.map((p, i) => `<tr><td class="mono">${p.art}</td><td>${p.name}</td><td class="num">${i === 0 ? '12' : '0'}</td><td class="num">${i === 0 ? '12 (сделка №16398)' : '0'}</td><td class="num"><b>0</b></td></tr>`).join('')}</tbody></table></div>`;
   } else {
@@ -574,7 +575,7 @@ function openGerzevModal() {
 function tSrc() {
   const gzCnt = S.gerzev ? Object.keys(S.gerzev.items).length : 0;
   const src = [
-    ['Склад 1С (УТ 11)', '✓', 'green', 'Выгрузка 27.10.2026 07:00: свободный остаток 0 шт. по 8 поз.', 'проверено автоматически'],
+    ['Склад 1С', '✓', 'green', 'Выгрузка 27.10.2026 07:00: свободный остаток 0 шт. по 8 поз.', 'проверено автоматически'],
     ['Цех восстановления', '✓', 'green', 'Прайс цеха: 501059 доступен (2 200 ₽); 501251, 501060 не подлежат восст.', 'проверено автоматически'],
     ['Собственное производство', '⚠', 'yellow', 'Номенклатура цеха: 501251, 501060 (срок 12–15 р.д., цена по запросу мастеру)', 'требуется подтверждение'],
     ['ИП Герцев И.Н. (MAX)', S.gerzev ? '✓' : '✋', S.gerzev ? 'blue' : 'grey', S.gerzev ? `Ответ внесён оператором: получено цен ${gzCnt} из 3 (учтены в своде)` : 'Сформирован текст запроса для мессенджера MAX (ручная отправка)', S.gerzev ? 'проверено сотрудником' : 'не проверено'],
@@ -637,8 +638,8 @@ function tSvod() {
     <div class="tbl" style="overflow:auto"><table class="svod"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
     <div class="legend"><span><i style="background:var(--g-l);border:1px solid var(--g-b)"></i>мин. цена (новые)</span><span><i style="background:var(--blue-l);border:2px solid var(--blue)"></i>выбор вручную</span><span><span class="t" style="font-size:10px;background:var(--y-l);border:1px solid var(--y-b);color:var(--y);border-radius:3px;padding:0 3px">т</span> приведено из текста</span><span><i style="background:var(--r-l)"></i>продажа &lt; закупки</span></div>
     <div class="totals">
-      ${[['Закупка', 'мин. цены × кол-во + доставка', T.buy], ['Продажа', 'цена продажи × кол-во', T.sale], ['НДС в продаже', 'продажа × 22/120', T.vatS], ['НДС в закупке', 'закупка × 22/120', T.vatB],
-        ['Разница НДС', 'НДС продажи − НДС закупки', T.vatD], ['Налог на прибыль', '(продажа − закупка) × 25/120', T.tax], ['Валовая прибыль', 'продажа − закупка − разница НДС − налог', T.gross, 'hl'], ['Маржа', 'валовая прибыль / продажа', null, 'hl']]
+      ${[['Закупка', 'мин. цены × кол-во + доставка', T.buy], ['Продажа', 'цена продажи × кол-во', T.sale], ['НДС в продаже', 'продажа × 22/122', T.vatS], ['НДС в закупке', 'закупка × 22/122', T.vatB],
+        ['Разница НДС', 'НДС продажи − НДС закупки', T.vatD], ['Налог на прибыль', '(продажа − закупка − разн. НДС) × 25%', T.tax], ['Валовая прибыль', 'продажа − закупка − разница НДС − налог', T.gross, 'hl'], ['Маржа', 'валовая прибыль / продажа', null, 'hl']]
         .map(([l, f, v, c]) => `<div class="tot ${c || ''}"><div class="l">${l}</div><div class="v">${v == null ? fmt(T.gross / T.sale * 100, 1) + ' %' : fmt(v) + ' ₽'}</div><div class="f">${f}</div></div>`).join('')}
     </div><p class="small muted" style="margin-top:8px">Программный расчёт · шаблон Свод_Geringhoff.xlsx (диапазон G2:L3 защищён).</p></div>`;
 }
@@ -771,7 +772,7 @@ function download(kind) {
     const aoa = [['ООО «Деталион», г. Ставрополь'], [`Коммерческое предложение по заявке №16414`], ['Бренд: Geringhoff', '', 'Клиент: ООО «Агро-Юг»', '', 'Дата: 28.10.2026'], [],
       ['№', 'Артикул', 'Наименование', 'Кол-во', 'Ед.', 'Цена с НДС, руб.', 'Сумма с НДС, руб.', 'Срок', 'Оригинал / аналог'],
       ...T.rows.map((r, i) => [i + 1, r.pos.art, r.pos.name, r.pos.qty, r.pos.unit, r.sale, { f: `D${i + 6}*F${i + 6}` }, r.term, r.kind]),
-      [], ['', '', '', '', '', 'Итого с НДС:', { f: `SUM(G6:G${5 + T.rows.length})` }], ['', '', '', '', '', 'в т.ч. НДС 22%:', { f: `G${7 + T.rows.length}*22/120` }]];
+      [], ['', '', '', '', '', 'Итого с НДС:', { f: `SUM(G6:G${5 + T.rows.length})` }], ['', '', '', '', '', 'в т.ч. НДС 22%:', { f: `G${7 + T.rows.length}*22/122` }]];
     const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 4 }, { wch: 10 }, { wch: 22 }, { wch: 8 }, { wch: 5 }, { wch: 16 }, { wch: 18 }, { wch: 12 }, { wch: 16 }];
     XLSX.utils.book_append_sheet(wb, ws, 'КП'); XLSX.writeFile(wb, `КП_16414_Geringhoff_Агро-Юг${S.kpVersion ? '_v' + S.kpVersion : ''}.xlsx`);
   } else {
@@ -870,7 +871,7 @@ document.addEventListener('click', e => {
   switch (d.act) {
     case 'start': start(); break;
     case 'mail': confirmMail(); break;
-    case 'reject': log('Администратор', 'Отправка запросов отклонена', 'Заявка №16414', 'u'); toast('Отправка отклонена'); render(); break;
+    case 'reject': S.mailEdit = true; S.mailOpen = true; log('Администратор', 'Отправка запросов отклонена — открыт черновик для правки', 'Заявка №16414', 'u'); toast('Отправка отклонена — отредактируйте черновик или получателей'); render(); break;
     case 'regen': S.mailSubj = defMailSubj; S.mailBody = null; S.mailEdited = false; S.mailEdit = false; later(900, () => { tick(1); log('Система', 'Черновики запросов пересобраны по шаблону', 'Команда оператора'); toast('Черновики пересобраны'); render(); }); toast('Пересборка черновиков…'); break;
     case 'mail-edit': S.mailEdit = true; S.mailOpen = true; render(); break;
     case 'mail-cancel': S.mailEdit = false; render(); break;
@@ -949,7 +950,7 @@ document.addEventListener('click', e => {
       S.rate = D.eurRate;
       log('Администратор', 'Восстановлены эталонные коэффициенты и курсы', 'Матрица коэффициентов', 'u');
       render(); toast('Матрица коэффициентов сброшена к эталону'); break;
-    case 'soon': toast('Раздел справочника доступен в рабочем контуре'); break;
+    case 'soon': toast('Пока недоступно'); break;
     case 'xlsx-kp': download('kp'); break;
     case 'xlsx-svod': download('svod'); break;
     case 'xlsx-raw': {

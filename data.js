@@ -21,7 +21,7 @@ window.DATA = {
       cat: { page: 53, diagram: 52, node: '51/045', posn: 23, spec: '17x40 LSTO', box: { x: 17.7, y: 44.15, w: 5.04, h: 1.19 } } },
     { art: '501060', name: 'Нож', qty: 300, unit: 'шт', conf: 'Высокая', how: 'прайс Geringhoff 2026 · каталог Rota Disc 2008, узел 51/061, поз. 6',
       cat: { page: 55, diagram: 54, node: '51/061', posn: 6, spec: '14 шт. в узле', box: { x: 17.7, y: 19.2, w: 5.04, h: 1.19 } } },
-    { art: '501059', name: 'Втулка', qty: 50, unit: 'шт', conf: 'Средняя', how: 'каталог Rota Disc 2008, узел 51/061, пометка «Pos. 9–14» (требует проверки состава)', assembly: true,
+    { art: '501059', name: 'Втулка', qty: 50, unit: 'шт', conf: 'Средняя', how: 'каталог Rota Disc 2008, узел 51/061, «Pos. 9–14» (включает поз. 041196 и 041197 из заявки)', assembly: true,
       cat: { page: 55, diagram: 54, node: '51/061', posn: '9–14', spec: 'Pos. 9-14', box: { x: 17.7, y: 39.75, w: 5.04, h: 1.19 } } },
     { art: '041197', name: 'Манжета', qty: 50, unit: 'шт', conf: 'Высокая', how: 'прайс Geringhoff 2026 · каталог Rota Disc 2008, узел 51/061, поз. 12',
       cat: { page: 55, diagram: 54, node: '51/061', posn: 12, spec: '22', box: { x: 17.7, y: 28.01, w: 5.04, h: 1.19 } } },
@@ -95,10 +95,10 @@ window.DATA = {
   ],
 
   models: [
-    { id: 'ygpt', provider: 'Yandex AI Studio', name: 'YandexGPT Pro 5.1', where: 'Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'alice', provider: 'Yandex AI Studio', name: 'Alice AI LLM', where: 'Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'qwen', provider: 'Cloud.ru Foundation Models', name: 'Qwen3-235B', where: 'Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'kimi', provider: 'Cloud.ru Foundation Models', name: 'Kimi K2', where: 'Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
-    { id: 'ocr', provider: 'Yandex Vision', name: 'Vision OCR', where: 'Yandex Cloud', price: 'за страницу', kind: 'OCR / фото' },
+    { id: 'ygpt', provider: 'Yandex Cloud / AI Studio', name: 'YandexGPT Pro', where: 'Yandex Cloud', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'deepseek', provider: 'Cloud.ru Evolution', name: 'DeepSeek V3', where: 'Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'qwen', provider: 'Cloud.ru Evolution', name: 'Qwen3', where: 'Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'kimi', provider: 'Cloud.ru Evolution', name: 'Kimi K2', where: 'Cloud.ru', price: 'по тарифу провайдера', kind: 'Текст' },
+    { id: 'ocr', provider: 'Yandex Cloud / AI Studio', name: 'Yandex Vision OCR', where: 'Yandex Cloud', price: 'за страницу', kind: 'OCR / фото' },
   ],
 };
