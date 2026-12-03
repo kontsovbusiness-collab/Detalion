@@ -40,10 +40,11 @@
   .print-only { display: none; }
   @media print {
     @page { size: A4; margin: 10mm 12mm; }
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 12px; line-height: 1.4; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 12px; line-height: 1.4; min-width: 760px; }
     .doc-bar, .doc-nav, .mode-sw { display: none !important; }
     .print-only { display: inline !important; }
-    .doc-wrap { max-width: none; padding: 0; }
+    .doc-wrap { max-width: none !important; padding: 0 !important; }
+    .case-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
     .doc-sec { margin-top: 14px; }
     .doc-sec > h2 { font-size: 15.5px; margin-bottom: 7px; padding-bottom: 4px; }
     .doc-sec > h2, .doc-sub-h { break-after: avoid; page-break-after: avoid; }
